@@ -13,13 +13,13 @@ export default function ManagePartners() {
     church: "",
     group: "",
     zone: "",
-    partnershipArm: "Healing",
+    partnershipArm: "Healing School",
     amount: "",
     notes: "",
   });
   const [bulkFile, setBulkFile] = useState(null);
 
-  const partnershipArms = ["Healing", "Rhapsody", "Ministry"];
+  const partnershipArms = ["Healing School", "Rhapsody", "Ministry Programs"];
 
   const fetchPartners = async () => {
     setLoading(true);
@@ -63,7 +63,7 @@ export default function ManagePartners() {
       church: "",
       group: "",
       zone: "",
-      partnershipArm: "Healing",
+      partnershipArm: "Healing School",
       amount: "",
       notes: "",
     });
