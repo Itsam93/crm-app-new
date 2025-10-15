@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { AuthService } from "../services/api"; 
 
 const Login = () => {
   const navigate = useNavigate();
@@ -14,13 +14,8 @@ const Login = () => {
     setError("");
 
     try {
-      const { data } = await axios.post(
-        "https://crm-be-t3ss.onrender.com/api/auth/login",
-        { password }
-      );
-
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("role", data.role);
+      // Use AuthService from api.js
+      const data = await AuthService.login(password);
 
       // Redirect based on role
       switch (data.role) {
@@ -44,9 +39,7 @@ const Login = () => {
       }
     } catch (err) {
       console.error(err);
-      setError(
-        err.response?.data?.message || "Invalid password. Please try again."
-      );
+      setError(err.response?.data?.message || "Invalid password. Please try again.");
     } finally {
       setLoading(false);
     }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PartnerService } from "@/services/api";
+import { PartnerService } from "../services/api"; 
 import { motion } from "framer-motion";
 
 const partnershipArms = ["Healing School", "Rhapsody", "Ministry"];
@@ -49,7 +49,9 @@ export default function Givings() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-6 text-gray-800">Partnership Givings</h1>
+      <h1 className="text-2xl font-semibold mb-6 text-gray-800">
+        Partnership Givings
+      </h1>
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 mb-6">
@@ -154,7 +156,9 @@ function ArmTable({ data }) {
                 ₦{partner.totalAmount?.toLocaleString() || 0}
               </td>
               <td className="px-4 py-3 text-right">
-                {partner.lastDate ? new Date(partner.lastDate).toLocaleDateString() : "-"}
+                {partner.lastDate
+                  ? new Date(partner.lastDate).toLocaleDateString()
+                  : "-"}
               </td>
             </tr>
           ))
@@ -184,7 +188,10 @@ function TotalsTable({ data }) {
           </tr>
         ) : (
           data.map((partner, idx) => (
-            <tr key={idx} className="border-b hover:bg-gray-50 transition-colors">
+            <tr
+              key={idx}
+              className="border-b hover:bg-gray-50 transition-colors"
+            >
               <td className="px-4 py-3">{partner.fullName}</td>
               <td className="px-4 py-3">{partner.church}</td>
               <td className="px-4 py-3 text-right">

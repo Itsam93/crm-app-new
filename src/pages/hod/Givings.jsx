@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PartnerService, AuthService } from "@/services/api";
+import { PartnerService, AuthService } from "../services/api";
 import { motion } from "framer-motion";
 
 export default function HODGivings() {

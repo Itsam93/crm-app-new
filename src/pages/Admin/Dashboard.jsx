@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import api from "../services/api"; 
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -11,26 +11,23 @@ const AdminDashboard = () => {
     ministry: 0,
   });
   const [recent, setRecent] = useState([]);
-  const token = localStorage.getItem("token");
 
   useEffect(() => {
     const fetchSummary = async () => {
       try {
-        const res = await axios.get(`${import.meta.env.VITE_API_URL}/admin/summary`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await api.get("/admin/summary"); 
         setSummary(res.data.summary);
         setRecent(res.data.recent);
       } catch (err) {
-        console.error(err);
+        console.error("Error fetching admin summary:", err);
       }
     };
     fetchSummary();
-  }, [token]);
+  }, []);
 
   const handleLogout = () => {
     localStorage.clear();
-    navigate("/");
+    navigate("/login");
   };
 
   return (
