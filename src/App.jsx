@@ -3,8 +3,8 @@ import { Toaster } from "react-hot-toast";
 import { AuthService } from "./services/api"; // adjust path if services is at src/services
 
 // Pages
-import AdminGivings from "./pages/admin/Givings";
-import ManagePartners from "./pages/admin/ManagePartners";
+import AdminGivings from "./pages/Admin/Givings";
+import ManagePartners from "./pages/Admin/ManagePartners";
 import HODGivings from "./pages/hod/Givings";
 import ViewerGivings from "./pages/viewer/Givings";
 import Login from "./pages/Login";
