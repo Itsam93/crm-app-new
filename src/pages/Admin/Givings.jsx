@@ -34,7 +34,7 @@ export default function Givings() {
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
-    setPage(2);
+    setPage(1);
   };
 
   const paginatedData =
