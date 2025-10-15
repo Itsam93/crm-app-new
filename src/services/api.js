@@ -1,16 +1,17 @@
+// src/services/api.js
 import axios from "axios";
 
-// ✅ Base URL for your backend API
+// Base URL for your backend API
 const BASE_URL = "https://crm-be-1.onrender.com/api";
 
-// ✅ Axios instance setup
+// Axios instance
 const api = axios.create({
   baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },
-  timeout: 15000, // timeout after 15 seconds
+  timeout: 15000,
 });
 
-// ✅ Automatically attach token (if any) to every request
+// Attach token to every request
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("crm_token");
@@ -22,7 +23,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ✅ Global response/error handling
+// Handle responses globally
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -36,18 +37,29 @@ api.interceptors.response.use(
 );
 
 /* ============================================================
-   🔐 AUTHENTICATION SERVICE
-   ============================================================ */
+   AUTHENTICATION SERVICE
+============================================================ */
 export const AuthService = {
   login: async (password) => {
-    const res = await api.post("/auth/login", { password });
-    const { token, role } = res.data;
+    try {
+      const res = await api.post("/auth/login", { password });
 
-    // Store token and role in localStorage
-    localStorage.setItem("crm_token", token);
-    localStorage.setItem("crm_role", role);
+      // Make sure server returned token & role
+      if (!res.data || !res.data.token || !res.data.role) {
+        throw new Error("Login failed: Invalid server response");
+      }
 
-    return res.data;
+      const { token, role } = res.data;
+
+      // Store in localStorage
+      localStorage.setItem("crm_token", token);
+      localStorage.setItem("crm_role", role);
+
+      return res.data;
+    } catch (err) {
+      // Provide a proper error message
+      throw err.response?.data || { message: err.message || "Login failed" };
+    }
   },
 
   logout: () => {
@@ -58,31 +70,6 @@ export const AuthService = {
   getRole: () => localStorage.getItem("crm_role"),
 
   isAuthenticated: () => !!localStorage.getItem("crm_token"),
-};
-
-/* ============================================================
-   👥 PARTNERSHIP SERVICE (CRUD)
-   ============================================================ */
-export const PartnerService = {
-  getAll: () => api.get("/partners"),
-  getByArm: (arm) => api.get(`/partners/arm/${encodeURIComponent(arm)}`),
-  create: (data) => api.post("/partners", data),
-  update: (id, data) => api.put(`/partners/${id}`, data),
-  delete: (id) => api.delete(`/partners/${id}`),
-  bulkUpload: (fileData) => api.post("/partners/bulk-upload", fileData),
-  getTotalGivings: () => api.get("/partners/totals"),
-  getGroupSummary: (groupName) =>
-    api.get(`/partners/summary/group/${encodeURIComponent(groupName)}`),
-};
-
-/* ============================================================
-   📊 REPORTS SERVICE (HODs / Viewer)
-   ============================================================ */
-export const ReportService = {
-  getArmReport: (arm) => api.get(`/partners/arm/${encodeURIComponent(arm)}`),
-  getTopGivers: () => api.get("/partners/totals"),
-  getGroupReport: (groupName) =>
-    api.get(`/partners/summary/group/${encodeURIComponent(groupName)}`),
 };
 
 export default api;
