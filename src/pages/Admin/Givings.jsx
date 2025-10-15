@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PartnerService } from "./services/api"; 
+import { PartnerService } from "@/services/api"; 
 import { motion } from "framer-motion";
 
 const partnershipArms = ["Healing School", "Rhapsody", "Ministry"];
