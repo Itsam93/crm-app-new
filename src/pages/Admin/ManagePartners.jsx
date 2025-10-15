@@ -62,7 +62,7 @@ export default function ManagePartners() {
       fullName: "",
       church: "",
       group: "",
-      zone: "",
+      zone: "North West Zone One",
       partnershipArm: "Healing School",
       amount: "",
       notes: "",
@@ -251,7 +251,7 @@ export default function ManagePartners() {
                 name="zone"
                 value={form.zone}
                 onChange={handleChange}
-                placeholder="Zone"
+                placeholder="North West Zone One"
                 className="w-full px-3 py-2 border rounded-lg"
               />
               <select
