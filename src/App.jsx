@@ -1,6 +1,8 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+// src/App.jsx
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-import { AuthService } from "./services/api"; 
+import { AuthService } from "./services/api";
+
 // Pages
 import AdminGivings from "./pages/Admin/Givings";
 import ManagePartners from "./pages/Admin/ManagePartners";
@@ -13,7 +15,16 @@ import AdminLayout from "./layouts/AdminLayout";
 import HODLayout from "./layouts/HODLayout";
 import ViewerLayout from "./layouts/ViewerLayout";
 
-// Protected Route Component
+// Role constants (must match backend)
+const ROLES = {
+  ADMIN: "admin",
+  VIEWER: "viewer",
+  HEALING_HOD: "healing_hod",
+  RHAPSODY_HOD: "rhapsody_hod",
+  MINISTRY_HOD: "ministry_hod",
+};
+
+// Protected Route
 function ProtectedRoute({ children, roles }) {
   const userRole = AuthService.getRole();
   if (!AuthService.isAuthenticated()) return <Navigate to="/login" replace />;
@@ -30,24 +41,28 @@ function Unauthorized() {
   );
 }
 
-// Main App
+// Default layout wrapper (with Outlet)
+const LayoutWrapper = ({ children }) => <div>{children}<Outlet /></div>;
+
 export default function App() {
   return (
     <Router>
       <Toaster position="top-right" />
       <Routes>
-        {/* Public Routes */}
+        {/* Public Route */}
         <Route path="/login" element={<Login />} />
 
         {/* Admin Routes */}
         <Route
           path="/admin"
           element={
-            <ProtectedRoute roles={["Admin"]}>
+            <ProtectedRoute roles={[ROLES.ADMIN]}>
               <AdminLayout />
             </ProtectedRoute>
           }
         >
+          {/* Default redirect to /admin/givings */}
+          <Route index element={<Navigate to="givings" replace />} />
           <Route path="givings" element={<AdminGivings />} />
           <Route path="manage-partners" element={<ManagePartners />} />
         </Route>
@@ -56,11 +71,14 @@ export default function App() {
         <Route
           path="/hod"
           element={
-            <ProtectedRoute roles={["HealingHOD", "RhapsodyHOD", "MinistryHOD"]}>
+            <ProtectedRoute
+              roles={[ROLES.HEALING_HOD, ROLES.RHAPSODY_HOD, ROLES.MINISTRY_HOD]}
+            >
               <HODLayout />
             </ProtectedRoute>
           }
         >
+          <Route index element={<Navigate to="givings" replace />} />
           <Route path="givings" element={<HODGivings />} />
         </Route>
 
@@ -68,17 +86,20 @@ export default function App() {
         <Route
           path="/viewer"
           element={
-            <ProtectedRoute roles={["Viewer"]}>
+            <ProtectedRoute roles={[ROLES.VIEWER]}>
               <ViewerLayout />
             </ProtectedRoute>
           }
         >
+          <Route index element={<Navigate to="givings" replace />} />
           <Route path="givings" element={<ViewerGivings />} />
         </Route>
 
+        {/* Unauthorized Page */}
+        <Route path="/unauthorized" element={<Unauthorized />} />
+
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/login" replace />} />
-        <Route path="/unauthorized" element={<Unauthorized />} />
       </Routes>
     </Router>
   );
