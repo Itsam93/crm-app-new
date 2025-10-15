@@ -19,12 +19,12 @@ const AdminDashboard = () => {
       try {
         const res = await api.get("/admin/summary");
 
-        // Safe assignment with fallback
-        setSummary(res.data?.summary || {
-          totalPartners: 0,
-          healing: 0,
-          rhapsody: 0,
-          ministry: 0,
+        const dataSummary = res.data?.summary || {};
+        setSummary({
+          totalPartners: dataSummary.totalPartners || 0,
+          healing: dataSummary.healing || 0,
+          rhapsody: dataSummary.rhapsody || 0,
+          ministry: dataSummary.ministry || 0,
         });
 
         setRecent(Array.isArray(res.data?.recent) ? res.data.recent : []);
@@ -35,6 +35,7 @@ const AdminDashboard = () => {
         setLoading(false);
       }
     };
+
     fetchSummary();
   }, []);
 
@@ -43,21 +44,26 @@ const AdminDashboard = () => {
     navigate("/login");
   };
 
-  if (loading) {
+  if (loading)
     return (
       <div className="min-h-screen flex items-center justify-center">
         <p className="text-gray-500 text-lg">Loading dashboard...</p>
       </div>
     );
-  }
 
-  if (error) {
+  if (error)
     return (
       <div className="min-h-screen flex items-center justify-center">
         <p className="text-red-500 text-lg">{error}</p>
       </div>
     );
-  }
+
+  const summaryCards = [
+    { title: "Total Partnerships", value: summary.totalPartners, color: "text-blue-700" },
+    { title: "Healing Partnership", value: summary.healing, color: "text-green-600" },
+    { title: "Rhapsody Partnership", value: summary.rhapsody, color: "text-purple-600" },
+    { title: "Ministry Programs Partnership", value: summary.ministry, color: "text-orange-500", span: true },
+  ];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -88,22 +94,15 @@ const AdminDashboard = () => {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-6">
-        <div className="bg-white shadow rounded-2xl p-4">
-          <h2 className="text-gray-600 text-sm">Total Partnerships</h2>
-          <p className="text-2xl font-bold text-blue-700">{summary.totalPartners}</p>
-        </div>
-        <div className="bg-white shadow rounded-2xl p-4">
-          <h2 className="text-gray-600 text-sm">Healing Partnership</h2>
-          <p className="text-2xl font-bold text-green-600">{summary.healing}</p>
-        </div>
-        <div className="bg-white shadow rounded-2xl p-4">
-          <h2 className="text-gray-600 text-sm">Rhapsody Partnership</h2>
-          <p className="text-2xl font-bold text-purple-600">{summary.rhapsody}</p>
-        </div>
-        <div className="bg-white shadow rounded-2xl p-4 sm:col-span-3">
-          <h2 className="text-gray-600 text-sm">Ministry Programs Partnership</h2>
-          <p className="text-2xl font-bold text-orange-500">{summary.ministry}</p>
-        </div>
+        {summaryCards.map((card, idx) => (
+          <div
+            key={idx}
+            className={`bg-white shadow rounded-2xl p-4 ${card.span ? "sm:col-span-3" : ""}`}
+          >
+            <h2 className="text-gray-600 text-sm">{card.title}</h2>
+            <p className={`text-2xl font-bold ${card.color}`}>{card.value}</p>
+          </div>
+        ))}
       </div>
 
       {/* Recent Activities Table */}
@@ -124,13 +123,11 @@ const AdminDashboard = () => {
               {recent.length > 0 ? (
                 recent.map((r, i) => (
                   <tr key={i} className="border-b hover:bg-gray-50">
-                    <td className="p-3">{r.name || `${r.firstName || ""} ${r.lastName || ""}`}</td>
+                    <td className="p-3">{r.fullName || "N/A"}</td>
                     <td className="p-3">{r.church || "N/A"}</td>
-                    <td className="p-3">{r.arm || "N/A"}</td>
+                    <td className="p-3">{r.partnershipArm || "N/A"}</td>
                     <td className="p-3">₦{(r.amount || 0).toLocaleString()}</td>
-                    <td className="p-3">
-                      {r.date ? new Date(r.date).toLocaleDateString() : "N/A"}
-                    </td>
+                    <td className="p-3">{r.date ? new Date(r.date).toLocaleDateString() : "N/A"}</td>
                   </tr>
                 ))
               ) : (
