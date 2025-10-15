@@ -27,7 +27,17 @@ const AdminDashboard = () => {
           ministry: dataSummary.ministry || 0,
         });
 
-        setRecent(Array.isArray(res.data?.recent) ? res.data.recent : []);
+        // Map recent data safely
+        const recentData = Array.isArray(res.data?.recent) ? res.data.recent : [];
+        setRecent(
+          recentData.map((r) => ({
+            fullName: r.name || "N/A",
+            church: r.church || "N/A",
+            partnershipArm: r.arm || "N/A",
+            amount: r.amount || 0,
+            date: r.date || null,
+          }))
+        );
       } catch (err) {
         console.error("Error fetching admin summary:", err);
         setError("Failed to load admin data. Please try again later.");
@@ -123,10 +133,10 @@ const AdminDashboard = () => {
               {recent.length > 0 ? (
                 recent.map((r, i) => (
                   <tr key={i} className="border-b hover:bg-gray-50">
-                    <td className="p-3">{r.fullName || "N/A"}</td>
-                    <td className="p-3">{r.church || "N/A"}</td>
-                    <td className="p-3">{r.partnershipArm || "N/A"}</td>
-                    <td className="p-3">₦{(r.amount || 0).toLocaleString()}</td>
+                    <td className="p-3">{r.fullName}</td>
+                    <td className="p-3">{r.church}</td>
+                    <td className="p-3">{r.partnershipArm}</td>
+                    <td className="p-3">₦{r.amount.toLocaleString()}</td>
                     <td className="p-3">{r.date ? new Date(r.date).toLocaleDateString() : "N/A"}</td>
                   </tr>
                 ))
