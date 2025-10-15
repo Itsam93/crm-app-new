@@ -14,47 +14,50 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        // Fetch all partners and calculate summary safely
-        const partners = await PartnerService.getAll();
+useEffect(() => {
+  const token = localStorage.getItem("crm_token");
+  if (!token) {
+    navigate("/login");
+    return;
+  }
 
-        const healing = partners.filter(p => p.partnershipArm === "Healing School").length;
-        const rhapsody = partners.filter(p => p.partnershipArm === "Rhapsody").length;
-        const ministry = partners.filter(p => p.partnershipArm === "Ministry Programs").length;
+  const fetchDashboardData = async () => {
+    try {
+      const partners = await PartnerService.getAll();
+      const healing = partners.filter(p => p.partnershipArm === "Healing School").length;
+      const rhapsody = partners.filter(p => p.partnershipArm === "Rhapsody").length;
+      const ministry = partners.filter(p => p.partnershipArm === "Ministry Programs").length;
 
-        setSummary({
-          totalPartners: partners.length,
-          healing,
-          rhapsody,
-          ministry,
-        });
+      setSummary({
+        totalPartners: partners.length,
+        healing,
+        rhapsody,
+        ministry,
+      });
 
-        // Sort recent by newest date first and take last 10
-        const sortedRecent = partners
-          .slice()
-          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-          .slice(0, 10)
-          .map(p => ({
-            fullName: p.fullName || "N/A",
-            church: p.church || "N/A",
-            partnershipArm: p.partnershipArm || "N/A",
-            amount: Number(p.amount || 0),
-            date: p.createdAt || null,
-          }));
+      const sortedRecent = partners
+        .slice()
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .slice(0, 10)
+        .map(p => ({
+          fullName: p.fullName || "N/A",
+          church: p.church || "N/A",
+          partnershipArm: p.partnershipArm || "N/A",
+          amount: Number(p.amount || 0),
+          date: p.createdAt || null,
+        }));
 
-        setRecent(sortedRecent);
-      } catch (err) {
-        console.error("Error fetching admin dashboard data:", err);
-        setError("Failed to load dashboard data. Please try again later.");
-      } finally {
-        setLoading(false);
-      }
-    };
+      setRecent(sortedRecent);
+    } catch (err) {
+      console.error("Error fetching admin dashboard data:", err);
+      setError("Failed to load dashboard data. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchDashboardData();
-  }, []);
+  fetchDashboardData();
+}, []);
 
   const handleLogout = () => {
     localStorage.clear();
