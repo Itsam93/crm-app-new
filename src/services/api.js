@@ -44,4 +44,49 @@ export const AuthService = {
   isAuthenticated: () => !!localStorage.getItem("crm_token"),
 };
 
+
+/* ============================================================
+   👥 PARTNERSHIP SERVICE (CRUD)
+============================================================ */
+export const PartnerService = {
+  getAll: async () => {
+    const res = await api.get(`/api/partners?_=${Date.now()}`); // prevent caching
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  getByArm: async (arm) => {
+    const res = await api.get(`/api/partners/arm/${encodeURIComponent(arm)}?_=${Date.now()}`);
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  create: async (data) => (await api.post("/api/partners", data)).data,
+  update: async (id, data) => (await api.put(`/api/partners/${id}`, data)).data,
+  delete: async (id) => (await api.delete(`/api/partners/${id}`)).data,
+
+  bulkUpload: async (fileData) =>
+    (await api.post("/api/partners/bulk-upload", fileData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })).data,
+
+  getTotalGivings: async () => (await api.get("/api/partners/totals")).data,
+
+  getGroupSummary: async (groupName) =>
+    (await api.get(`/api/partners/summary/group/${encodeURIComponent(groupName)}`)).data,
+};
+
+/* ============================================================
+   📊 REPORTS SERVICE (HODs / Viewer)
+============================================================ */
+export const ReportService = {
+  getArmReport: async (arm) => {
+    const res = await api.get(`/api/partners/arm/${encodeURIComponent(arm)}?_=${Date.now()}`);
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  getTopGivers: async () => (await api.get("/api/partners/totals")).data,
+
+  getGroupReport: async (groupName) =>
+    (await api.get(`/api/partners/summary/group/${encodeURIComponent(groupName)}`)).data,
+};
+
 export default api;
