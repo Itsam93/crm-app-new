@@ -1,7 +1,7 @@
 import axios from "axios";
 
 // ✅ Base URL for your backend API
-const BASE_URL = "https://crm-be-1.onrender.com/api";
+const BASE_URL = "https://crm-be-1.onrender.com/";
 
 // ✅ Axios instance setup
 const api = axios.create({
