@@ -12,12 +12,14 @@ export default function ManagePartners() {
     fullName: "",
     church: "",
     group: "",
-    arm: "Healing School",
-    totalAmount: "",
+    zone: "",
+    partnershipArm: "Healing",
+    amount: "",
+    notes: "",
   });
   const [bulkFile, setBulkFile] = useState(null);
 
-  const partnershipArms = ["Healing School", "Rhapsody", "Ministry"];
+  const partnershipArms = ["Healing", "Rhapsody", "Ministry"];
 
   const fetchPartners = async () => {
     setLoading(true);
@@ -46,8 +48,10 @@ export default function ManagePartners() {
       fullName: partner.fullName,
       church: partner.church,
       group: partner.group,
-      arm: partner.arm,
-      totalAmount: partner.totalAmount,
+      zone: partner.zone || "",
+      partnershipArm: partner.partnershipArm,
+      amount: partner.amount,
+      notes: partner.notes || "",
     });
     setModalOpen(true);
   };
@@ -58,8 +62,10 @@ export default function ManagePartners() {
       fullName: "",
       church: "",
       group: "",
-      arm: "Healing School",
-      totalAmount: "",
+      zone: "",
+      partnershipArm: "Healing",
+      amount: "",
+      notes: "",
     });
     setModalOpen(true);
   };
@@ -68,8 +74,8 @@ export default function ManagePartners() {
     e.preventDefault();
 
     // Validation
-    if (!form.fullName || !form.church || !form.group || !form.totalAmount) {
-      toast.error("Please fill in all fields");
+    if (!form.fullName || !form.church || !form.partnershipArm || !form.amount) {
+      toast.error("Please fill in all required fields");
       return;
     }
 
@@ -122,9 +128,7 @@ export default function ManagePartners() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-6 text-gray-800">
-        Manage Partners
-      </h1>
+      <h1 className="text-2xl font-semibold mb-6 text-gray-800">Manage Partners</h1>
 
       <div className="flex flex-wrap gap-3 mb-6">
         <button
@@ -180,9 +184,9 @@ export default function ManagePartners() {
                     <td className="px-4 py-3">{partner.fullName}</td>
                     <td className="px-4 py-3">{partner.church}</td>
                     <td className="px-4 py-3">{partner.group}</td>
-                    <td className="px-4 py-3">{partner.arm}</td>
+                    <td className="px-4 py-3">{partner.partnershipArm}</td>
                     <td className="px-4 py-3 text-right">
-                      ₦{partner.totalAmount?.toLocaleString() || 0}
+                      ₦{partner.amount?.toLocaleString() || 0}
                     </td>
                     <td className="px-4 py-3 space-x-2">
                       <button
@@ -242,9 +246,17 @@ export default function ManagePartners() {
                 placeholder="Group"
                 className="w-full px-3 py-2 border rounded-lg"
               />
+              <input
+                type="text"
+                name="zone"
+                value={form.zone}
+                onChange={handleChange}
+                placeholder="Zone"
+                className="w-full px-3 py-2 border rounded-lg"
+              />
               <select
-                name="arm"
-                value={form.arm}
+                name="partnershipArm"
+                value={form.partnershipArm}
                 onChange={handleChange}
                 className="w-full px-3 py-2 border rounded-lg"
               >
@@ -256,10 +268,17 @@ export default function ManagePartners() {
               </select>
               <input
                 type="number"
-                name="totalAmount"
-                value={form.totalAmount}
+                name="amount"
+                value={form.amount}
                 onChange={handleChange}
                 placeholder="Amount"
+                className="w-full px-3 py-2 border rounded-lg"
+              />
+              <textarea
+                name="notes"
+                value={form.notes}
+                onChange={handleChange}
+                placeholder="Notes (optional)"
                 className="w-full px-3 py-2 border rounded-lg"
               />
 
