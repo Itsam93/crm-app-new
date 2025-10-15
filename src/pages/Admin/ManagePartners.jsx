@@ -21,17 +21,17 @@ export default function ManagePartners() {
 
   const partnershipArms = ["Healing School", "Rhapsody", "Ministry Programs"];
 
+  // Fetch partners safely
   const fetchPartners = async () => {
     setLoading(true);
     try {
-      // Force fresh data to prevent 304 caching issues
-      const res = await PartnerService.getAll(`?_=${Date.now()}`);
+      const res = await PartnerService.getAll(`?_=${Date.now()}`); // prevent caching
       const data = Array.isArray(res.data) ? res.data : [];
       setPartners(data);
     } catch (err) {
       console.error("Error fetching partners:", err);
       toast.error("Failed to load partners");
-      setPartners([]); // fallback to empty array
+      setPartners([]); // fallback
     } finally {
       setLoading(false);
     }
@@ -42,7 +42,8 @@ export default function ManagePartners() {
   }, []);
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setForm({ ...form, [name]: value });
   };
 
   const openEditModal = (partner) => {
@@ -76,7 +77,6 @@ export default function ManagePartners() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!form.fullName || !form.church || !form.partnershipArm || !form.amount) {
       toast.error("Please fill in all required fields");
       return;

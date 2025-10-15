@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../../services/api";
+import { PartnerService } from "../../services/api";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -15,38 +15,45 @@ const AdminDashboard = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const fetchSummary = async () => {
+    const fetchDashboardData = async () => {
       try {
-        const res = await api.get("/admin/summary");
+        // Fetch all partners and calculate summary safely
+        const partners = await PartnerService.getAll();
 
-        const dataSummary = res.data?.summary || {};
+        const healing = partners.filter(p => p.partnershipArm === "Healing School").length;
+        const rhapsody = partners.filter(p => p.partnershipArm === "Rhapsody").length;
+        const ministry = partners.filter(p => p.partnershipArm === "Ministry Programs").length;
+
         setSummary({
-          totalPartners: dataSummary.totalPartners || 0,
-          healing: dataSummary.healing || 0,
-          rhapsody: dataSummary.rhapsody || 0,
-          ministry: dataSummary.ministry || 0,
+          totalPartners: partners.length,
+          healing,
+          rhapsody,
+          ministry,
         });
 
-        // Map recent data safely
-        const recentData = Array.isArray(res.data?.recent) ? res.data.recent : [];
-        setRecent(
-          recentData.map((r) => ({
-            fullName: r.name || "N/A",
-            church: r.church || "N/A",
-            partnershipArm: r.arm || "N/A",
-            amount: r.amount || 0,
-            date: r.date || null,
-          }))
-        );
+        // Sort recent by newest date first and take last 10
+        const sortedRecent = partners
+          .slice()
+          .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+          .slice(0, 10)
+          .map(p => ({
+            fullName: p.fullName || "N/A",
+            church: p.church || "N/A",
+            partnershipArm: p.partnershipArm || "N/A",
+            amount: Number(p.amount || 0),
+            date: p.createdAt || null,
+          }));
+
+        setRecent(sortedRecent);
       } catch (err) {
-        console.error("Error fetching admin summary:", err);
-        setError("Failed to load admin data. Please try again later.");
+        console.error("Error fetching admin dashboard data:", err);
+        setError("Failed to load dashboard data. Please try again later.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchSummary();
+    fetchDashboardData();
   }, []);
 
   const handleLogout = () => {

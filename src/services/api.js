@@ -6,7 +6,7 @@ const BASE_URL = "https://crm-be-1.onrender.com";
 const api = axios.create({
   baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },
-  timeout: 15000, 
+  timeout: 15000,
 });
 
 // ✅ Automatically attach token (if any) to every request
@@ -39,24 +39,17 @@ api.interceptors.response.use(
 ============================================================ */
 export const AuthService = {
   login: async (password) => {
-    try {
-      const res = await api.post("/api/auth/login", { password });
+    const res = await api.post("/api/auth/login", { password });
 
-      // Validate server response
-      if (!res.data?.token || !res.data?.role) {
-        throw new Error("Login failed: invalid server response");
-      }
-
-      const { token, role } = res.data;
-
-      // Store token and role in localStorage
-      localStorage.setItem("crm_token", token);
-      localStorage.setItem("crm_role", role);
-
-      return { token, role };
-    } catch (err) {
-      throw err.response?.data || { message: err.message || "Login failed" };
+    if (!res.data?.token || !res.data?.role) {
+      throw new Error("Login failed: invalid server response");
     }
+
+    const { token, role } = res.data;
+    localStorage.setItem("crm_token", token);
+    localStorage.setItem("crm_role", role);
+
+    return { token, role };
   },
 
   logout: () => {
@@ -65,7 +58,6 @@ export const AuthService = {
   },
 
   getRole: () => localStorage.getItem("crm_role"),
-
   isAuthenticated: () => !!localStorage.getItem("crm_token"),
 };
 
@@ -73,25 +65,44 @@ export const AuthService = {
    👥 PARTNERSHIP SERVICE (CRUD)
 ============================================================ */
 export const PartnerService = {
-  getAll: () => api.get("/api/partners"),
-  getByArm: (arm) => api.get(`/api/partners/arm/${encodeURIComponent(arm)}`),
-  create: (data) => api.post("/api/partners", data),
-  update: (id, data) => api.put(`/api/partners/${id}`, data),
-  delete: (id) => api.delete(`/api/partners/${id}`),
-  bulkUpload: (fileData) => api.post("/api/partners/bulk-upload", fileData),
-  getTotalGivings: () => api.get("/api/partners/totals"),
-  getGroupSummary: (groupName) =>
-    api.get(`/api/partners/summary/group/${encodeURIComponent(groupName)}`),
+  getAll: async () => {
+    const res = await api.get(`/api/partners?_=${Date.now()}`); // prevent caching
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  getByArm: async (arm) => {
+    const res = await api.get(`/api/partners/arm/${encodeURIComponent(arm)}?_=${Date.now()}`);
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  create: async (data) => (await api.post("/api/partners", data)).data,
+  update: async (id, data) => (await api.put(`/api/partners/${id}`, data)).data,
+  delete: async (id) => (await api.delete(`/api/partners/${id}`)).data,
+
+  bulkUpload: async (fileData) =>
+    (await api.post("/api/partners/bulk-upload", fileData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })).data,
+
+  getTotalGivings: async () => (await api.get("/api/partners/totals")).data,
+
+  getGroupSummary: async (groupName) =>
+    (await api.get(`/api/partners/summary/group/${encodeURIComponent(groupName)}`)).data,
 };
 
 /* ============================================================
    📊 REPORTS SERVICE (HODs / Viewer)
 ============================================================ */
 export const ReportService = {
-  getArmReport: (arm) => api.get(`/api/partners/arm/${encodeURIComponent(arm)}`),
-  getTopGivers: () => api.get("/api/partners/totals"),
-  getGroupReport: (groupName) =>
-    api.get(`/api/partners/summary/group/${encodeURIComponent(groupName)}`),
+  getArmReport: async (arm) => {
+    const res = await api.get(`/api/partners/arm/${encodeURIComponent(arm)}?_=${Date.now()}`);
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
+  getTopGivers: async () => (await api.get("/api/partners/totals")).data,
+
+  getGroupReport: async (groupName) =>
+    (await api.get(`/api/partners/summary/group/${encodeURIComponent(groupName)}`)).data,
 };
 
 export default api;
