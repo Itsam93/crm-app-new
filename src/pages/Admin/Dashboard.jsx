@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../../services/api"; 
+import api from "../../services/api";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -11,15 +11,28 @@ const AdminDashboard = () => {
     ministry: 0,
   });
   const [recent, setRecent] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchSummary = async () => {
       try {
-        const res = await api.get("/admin/summary"); 
-        setSummary(res.data.summary);
-        setRecent(res.data.recent);
+        const res = await api.get("/admin/summary");
+
+        // Safe assignment with fallback
+        setSummary(res.data?.summary || {
+          totalPartners: 0,
+          healing: 0,
+          rhapsody: 0,
+          ministry: 0,
+        });
+
+        setRecent(Array.isArray(res.data?.recent) ? res.data.recent : []);
       } catch (err) {
         console.error("Error fetching admin summary:", err);
+        setError("Failed to load admin data. Please try again later.");
+      } finally {
+        setLoading(false);
       }
     };
     fetchSummary();
@@ -29,6 +42,22 @@ const AdminDashboard = () => {
     localStorage.clear();
     navigate("/login");
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-gray-500 text-lg">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-red-500 text-lg">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -95,11 +124,13 @@ const AdminDashboard = () => {
               {recent.length > 0 ? (
                 recent.map((r, i) => (
                   <tr key={i} className="border-b hover:bg-gray-50">
-                    <td className="p-3">{r.name}</td>
-                    <td className="p-3">{r.church}</td>
-                    <td className="p-3">{r.arm}</td>
-                    <td className="p-3">₦{r.amount.toLocaleString()}</td>
-                    <td className="p-3">{new Date(r.date).toLocaleDateString()}</td>
+                    <td className="p-3">{r.name || `${r.firstName || ""} ${r.lastName || ""}`}</td>
+                    <td className="p-3">{r.church || "N/A"}</td>
+                    <td className="p-3">{r.arm || "N/A"}</td>
+                    <td className="p-3">₦{(r.amount || 0).toLocaleString()}</td>
+                    <td className="p-3">
+                      {r.date ? new Date(r.date).toLocaleDateString() : "N/A"}
+                    </td>
                   </tr>
                 ))
               ) : (
