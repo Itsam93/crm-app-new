@@ -25,13 +25,13 @@ export default function ManagePartners() {
   const fetchPartners = async () => {
     setLoading(true);
     try {
-      const res = await PartnerService.getAll(`?_=${Date.now()}`); // prevent caching
+      const res = await PartnerService.getAll();
       const data = Array.isArray(res.data) ? res.data : [];
       setPartners(data);
     } catch (err) {
       console.error("Error fetching partners:", err);
       toast.error("Failed to load partners");
-      setPartners([]); // fallback
+      setPartners([]);
     } finally {
       setLoading(false);
     }
@@ -43,7 +43,7 @@ export default function ManagePartners() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm({ ...form, [name]: value });
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const openEditModal = (partner) => {
@@ -133,6 +133,7 @@ export default function ManagePartners() {
     <div className="p-6">
       <h1 className="text-2xl font-semibold mb-6 text-gray-800">Manage Partners</h1>
 
+      {/* Actions */}
       <div className="flex flex-wrap gap-3 mb-6">
         <button
           onClick={openAddModal}
@@ -154,6 +155,7 @@ export default function ManagePartners() {
         </button>
       </div>
 
+      {/* Partners Table */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -212,6 +214,7 @@ export default function ManagePartners() {
         )}
       </motion.div>
 
+      {/* Modal */}
       {modalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
           <motion.div
@@ -252,7 +255,7 @@ export default function ManagePartners() {
                 name="zone"
                 value={form.zone || ""}
                 onChange={handleChange}
-                placeholder="North West Zone One"
+                placeholder="Zone"
                 className="w-full px-3 py-2 border rounded-lg"
               />
               <select

@@ -14,7 +14,6 @@ const Login = () => {
     setError("");
 
     try {
-      // Call login from AuthService
       const { role } = await AuthService.login(password);
 
       // Redirect based on role
@@ -35,58 +34,40 @@ const Login = () => {
           navigate("/ministry-hod/dashboard");
           break;
         default:
-          navigate("/login");
+          setError("Unknown role");
       }
     } catch (err) {
       console.error("Login error:", err);
-      setError(err.message || "Invalid password. Please try again.");
+      setError(err.message || "Invalid password");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-blue-100">
+    <div className="min-h-screen flex items-center justify-center bg-blue-50">
       <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-        <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">
-          CRM Access Login
-        </h1>
-
+        <h1 className="text-2xl font-bold text-center text-gray-800 mb-6">CRM Access Login</h1>
         <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-gray-600 mb-1">Enter Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="************"
-              className="w-full p-3 border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-              required
-            />
-          </div>
-
-          {error && (
-            <p className="text-red-600 text-center text-sm font-medium">
-              {error}
-            </p>
-          )}
-
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter password"
+            className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500"
+            required
+          />
+          {error && <p className="text-red-600 text-center">{error}</p>}
           <button
             type="submit"
             disabled={loading}
             className={`w-full py-3 rounded-xl text-white font-semibold transition ${
-              loading
-                ? "bg-blue-300 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700"
+              loading ? "bg-blue-300 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
             }`}
           >
             {loading ? "Verifying..." : "Login"}
           </button>
         </form>
-
-        <p className="text-center text-gray-500 text-sm mt-6">
-          Access is password-based only. Contact admin for your access code.
-        </p>
       </div>
     </div>
   );
