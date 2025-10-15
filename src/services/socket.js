@@ -1,7 +1,7 @@
 import { io } from "socket.io-client";
 
 const SOCKET_URL =
-  import.meta.env.VITE_API_URL || "https://crm-be-t3ss.onrender.com/";
+  import.meta.env.VITE_API_URL || "https://crm-app-mkq9.vercel.app/";
 
 export const socket = io(SOCKET_URL, {
   transports: ["websocket"],

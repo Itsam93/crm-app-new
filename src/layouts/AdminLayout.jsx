@@ -1,5 +1,5 @@
 import { Outlet, Link } from "react-router-dom";
-import { AuthService } from "@/services/api";
+import { AuthService } from "../services/api";
 
 export default function AdminLayout() {
   return (

@@ -1,7 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-import { AuthService } from "./services/api"; // adjust path if services is at src/services
-
+import { AuthService } from "./services/api"; 
 // Pages
 import AdminGivings from "./pages/Admin/Givings";
 import ManagePartners from "./pages/Admin/ManagePartners";
