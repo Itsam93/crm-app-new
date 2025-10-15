@@ -24,11 +24,14 @@ export default function ManagePartners() {
   const fetchPartners = async () => {
     setLoading(true);
     try {
-      const res = await PartnerService.getAll();
-      setPartners(res.data);
+      // Force fresh data to prevent 304 caching issues
+      const res = await PartnerService.getAll(`?_=${Date.now()}`);
+      const data = Array.isArray(res.data) ? res.data : [];
+      setPartners(data);
     } catch (err) {
       console.error("Error fetching partners:", err);
       toast.error("Failed to load partners");
+      setPartners([]); // fallback to empty array
     } finally {
       setLoading(false);
     }
@@ -43,14 +46,15 @@ export default function ManagePartners() {
   };
 
   const openEditModal = (partner) => {
+    if (!partner) return;
     setEditingPartner(partner);
     setForm({
-      fullName: partner.fullName,
-      church: partner.church,
-      group: partner.group,
+      fullName: partner.fullName || "",
+      church: partner.church || "",
+      group: partner.group || "",
       zone: partner.zone || "",
-      partnershipArm: partner.partnershipArm,
-      amount: partner.amount,
+      partnershipArm: partner.partnershipArm || "Healing School",
+      amount: partner.amount || "",
       notes: partner.notes || "",
     });
     setModalOpen(true);
@@ -73,14 +77,13 @@ export default function ManagePartners() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Validation
     if (!form.fullName || !form.church || !form.partnershipArm || !form.amount) {
       toast.error("Please fill in all required fields");
       return;
     }
 
     try {
-      if (editingPartner) {
+      if (editingPartner?._id) {
         await PartnerService.update(editingPartner._id, form);
         toast.success("Partner updated successfully");
       } else {
@@ -96,7 +99,7 @@ export default function ManagePartners() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Are you sure you want to delete this partner?")) return;
+    if (!id || !confirm("Are you sure you want to delete this partner?")) return;
     try {
       await PartnerService.delete(id);
       toast.success("Partner deleted successfully");
@@ -140,7 +143,7 @@ export default function ManagePartners() {
 
         <input
           type="file"
-          onChange={(e) => setBulkFile(e.target.files[0])}
+          onChange={(e) => setBulkFile(e.target.files?.[0] || null)}
           className="px-2 py-1 border rounded-lg"
         />
         <button
@@ -151,7 +154,6 @@ export default function ManagePartners() {
         </button>
       </div>
 
-      {/* Table */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -172,21 +174,15 @@ export default function ManagePartners() {
               </tr>
             </thead>
             <tbody>
-              {partners.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-gray-500">
-                    No partners found
-                  </td>
-                </tr>
-              ) : (
+              {Array.isArray(partners) && partners.length > 0 ? (
                 partners.map((partner) => (
-                  <tr key={partner._id} className="border-b hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3">{partner.fullName}</td>
-                    <td className="px-4 py-3">{partner.church}</td>
-                    <td className="px-4 py-3">{partner.group}</td>
-                    <td className="px-4 py-3">{partner.partnershipArm}</td>
+                  <tr key={partner._id || Math.random()} className="border-b hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-3">{partner.fullName || "N/A"}</td>
+                    <td className="px-4 py-3">{partner.church || "N/A"}</td>
+                    <td className="px-4 py-3">{partner.group || "N/A"}</td>
+                    <td className="px-4 py-3">{partner.partnershipArm || "N/A"}</td>
                     <td className="px-4 py-3 text-right">
-                      ₦{partner.amount?.toLocaleString() || 0}
+                      ₦{Number(partner.amount || 0).toLocaleString()}
                     </td>
                     <td className="px-4 py-3 space-x-2">
                       <button
@@ -204,13 +200,18 @@ export default function ManagePartners() {
                     </td>
                   </tr>
                 ))
+              ) : (
+                <tr>
+                  <td colSpan="6" className="px-4 py-6 text-center text-gray-500">
+                    No partners found
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         )}
       </motion.div>
 
-      {/* Modal */}
       {modalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
           <motion.div
@@ -225,7 +226,7 @@ export default function ManagePartners() {
               <input
                 type="text"
                 name="fullName"
-                value={form.fullName}
+                value={form.fullName || ""}
                 onChange={handleChange}
                 placeholder="Full Name"
                 className="w-full px-3 py-2 border rounded-lg"
@@ -233,7 +234,7 @@ export default function ManagePartners() {
               <input
                 type="text"
                 name="church"
-                value={form.church}
+                value={form.church || ""}
                 onChange={handleChange}
                 placeholder="Church"
                 className="w-full px-3 py-2 border rounded-lg"
@@ -241,7 +242,7 @@ export default function ManagePartners() {
               <input
                 type="text"
                 name="group"
-                value={form.group}
+                value={form.group || ""}
                 onChange={handleChange}
                 placeholder="Group"
                 className="w-full px-3 py-2 border rounded-lg"
@@ -249,14 +250,14 @@ export default function ManagePartners() {
               <input
                 type="text"
                 name="zone"
-                value={form.zone}
+                value={form.zone || ""}
                 onChange={handleChange}
                 placeholder="North West Zone One"
                 className="w-full px-3 py-2 border rounded-lg"
               />
               <select
                 name="partnershipArm"
-                value={form.partnershipArm}
+                value={form.partnershipArm || "Healing School"}
                 onChange={handleChange}
                 className="w-full px-3 py-2 border rounded-lg"
               >
@@ -269,19 +270,18 @@ export default function ManagePartners() {
               <input
                 type="number"
                 name="amount"
-                value={form.amount}
+                value={form.amount || ""}
                 onChange={handleChange}
                 placeholder="Amount"
                 className="w-full px-3 py-2 border rounded-lg"
               />
               <textarea
                 name="notes"
-                value={form.notes}
+                value={form.notes || ""}
                 onChange={handleChange}
                 placeholder="Notes (optional)"
                 className="w-full px-3 py-2 border rounded-lg"
               />
-
               <div className="flex justify-end gap-3 mt-4">
                 <button
                   type="button"
