@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AuthService } from "../services/api"; 
+import { AuthService } from "../services/api";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -14,11 +14,11 @@ const Login = () => {
     setError("");
 
     try {
-      // Use AuthService from api.js
-      const data = await AuthService.login(password);
+      // Call login from AuthService
+      const { role } = await AuthService.login(password);
 
       // Redirect based on role
-      switch (data.role) {
+      switch (role.toLowerCase()) {
         case "admin":
           navigate("/admin/dashboard");
           break;
@@ -35,11 +35,11 @@ const Login = () => {
           navigate("/ministry-hod/dashboard");
           break;
         default:
-          navigate("/");
+          navigate("/login");
       }
     } catch (err) {
-      console.error(err);
-      setError(err.response?.data?.message || "Invalid password. Please try again.");
+      console.error("Login error:", err);
+      setError(err.message || "Invalid password. Please try again.");
     } finally {
       setLoading(false);
     }

@@ -1,13 +1,12 @@
 import axios from "axios";
 
-// ✅ Base URL for your backend API
-const BASE_URL = "https://crm-be-1.onrender.com"; // remove trailing slash
+const BASE_URL = "https://crm-be-1.onrender.com";
 
 // ✅ Axios instance setup
 const api = axios.create({
   baseURL: BASE_URL,
   headers: { "Content-Type": "application/json" },
-  timeout: 15000, // 15 seconds
+  timeout: 15000, 
 });
 
 // ✅ Automatically attach token (if any) to every request
@@ -43,7 +42,7 @@ export const AuthService = {
     try {
       const res = await api.post("/api/auth/login", { password });
 
-      // Ensure token and role are returned
+      // Validate server response
       if (!res.data?.token || !res.data?.role) {
         throw new Error("Login failed: invalid server response");
       }
@@ -54,7 +53,7 @@ export const AuthService = {
       localStorage.setItem("crm_token", token);
       localStorage.setItem("crm_role", role);
 
-      return res.data;
+      return { token, role };
     } catch (err) {
       throw err.response?.data || { message: err.message || "Login failed" };
     }

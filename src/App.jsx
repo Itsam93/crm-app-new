@@ -15,7 +15,7 @@ import AdminLayout from "./layouts/AdminLayout";
 import HODLayout from "./layouts/HODLayout";
 import ViewerLayout from "./layouts/ViewerLayout";
 
-// Role constants (must match backend)
+// Role constants
 const ROLES = {
   ADMIN: "admin",
   VIEWER: "viewer",
@@ -24,11 +24,27 @@ const ROLES = {
   MINISTRY_HOD: "ministry_hod",
 };
 
-// Protected Route
+// Protected Route component
 function ProtectedRoute({ children, roles }) {
-  const userRole = AuthService.getRole();
+  const role = AuthService.getRole();
   if (!AuthService.isAuthenticated()) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(userRole)) return <Navigate to="/unauthorized" replace />;
+  if (roles && !roles.includes(role)) {
+    // Redirect unauthorized users to their dashboard
+    switch (role) {
+      case ROLES.ADMIN:
+        return <Navigate to="/admin/dashboard" replace />;
+      case ROLES.VIEWER:
+        return <Navigate to="/viewer/dashboard" replace />;
+      case ROLES.HEALING_HOD:
+        return <Navigate to="/healing-hod/dashboard" replace />;
+      case ROLES.RHAPSODY_HOD:
+        return <Navigate to="/rhapsody-hod/dashboard" replace />;
+      case ROLES.MINISTRY_HOD:
+        return <Navigate to="/ministry-hod/dashboard" replace />;
+      default:
+        return <Navigate to="/login" replace />;
+    }
+  }
   return children;
 }
 
@@ -41,9 +57,7 @@ function Unauthorized() {
   );
 }
 
-// Default layout wrapper (with Outlet)
-const LayoutWrapper = ({ children }) => <div>{children}<Outlet /></div>;
-
+// Main App
 export default function App() {
   return (
     <Router>
@@ -54,37 +68,62 @@ export default function App() {
 
         {/* Admin Routes */}
         <Route
-          path="/admin"
+          path="/admin/*"
           element={
             <ProtectedRoute roles={[ROLES.ADMIN]}>
               <AdminLayout />
             </ProtectedRoute>
           }
         >
-          {/* Default redirect to /admin/givings */}
           <Route index element={<Navigate to="givings" replace />} />
+          <Route path="dashboard" element={<AdminGivings />} />
           <Route path="givings" element={<AdminGivings />} />
           <Route path="manage-partners" element={<ManagePartners />} />
         </Route>
 
         {/* HOD Routes */}
         <Route
-          path="/hod"
+          path="/healing-hod/*"
           element={
-            <ProtectedRoute
-              roles={[ROLES.HEALING_HOD, ROLES.RHAPSODY_HOD, ROLES.MINISTRY_HOD]}
-            >
+            <ProtectedRoute roles={[ROLES.HEALING_HOD]}>
               <HODLayout />
             </ProtectedRoute>
           }
         >
           <Route index element={<Navigate to="givings" replace />} />
+          <Route path="dashboard" element={<HODGivings />} />
+          <Route path="givings" element={<HODGivings />} />
+        </Route>
+
+        <Route
+          path="/rhapsody-hod/*"
+          element={
+            <ProtectedRoute roles={[ROLES.RHAPSODY_HOD]}>
+              <HODLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="givings" replace />} />
+          <Route path="dashboard" element={<HODGivings />} />
+          <Route path="givings" element={<HODGivings />} />
+        </Route>
+
+        <Route
+          path="/ministry-hod/*"
+          element={
+            <ProtectedRoute roles={[ROLES.MINISTRY_HOD]}>
+              <HODLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="givings" replace />} />
+          <Route path="dashboard" element={<HODGivings />} />
           <Route path="givings" element={<HODGivings />} />
         </Route>
 
         {/* Viewer Routes */}
         <Route
-          path="/viewer"
+          path="/viewer/*"
           element={
             <ProtectedRoute roles={[ROLES.VIEWER]}>
               <ViewerLayout />
@@ -92,10 +131,11 @@ export default function App() {
           }
         >
           <Route index element={<Navigate to="givings" replace />} />
+          <Route path="dashboard" element={<ViewerGivings />} />
           <Route path="givings" element={<ViewerGivings />} />
         </Route>
 
-        {/* Unauthorized Page */}
+        {/* Unauthorized */}
         <Route path="/unauthorized" element={<Unauthorized />} />
 
         {/* Fallback */}
