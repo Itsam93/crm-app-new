@@ -6,7 +6,7 @@ import { AuthService } from "./services/api"; // adjust path if services is at s
 import AdminGivings from "./pages/Admin/Givings";
 import ManagePartners from "./pages/Admin/ManagePartners";
 import HODGivings from "./pages/hod/Givings";
-import ViewerGivings from "./pages/viewer/Givings";
+import ViewerGivings from "./pages/Viewer/Givings";
 import Login from "./pages/Login";
 
 // Layouts
