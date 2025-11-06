@@ -4,12 +4,11 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
     },
-    extensions: [".js", ".jsx", ".ts", ".tsx"], 
   },
   server: {
     port: 5173,
@@ -22,3 +21,5 @@ export default defineConfig({
     },
   },
 });
+
+
