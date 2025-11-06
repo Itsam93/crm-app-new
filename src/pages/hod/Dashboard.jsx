@@ -1,120 +1,131 @@
 import { useEffect, useState } from "react";
-import { PartnerService, AuthService } from "./services/api";
+import { PartnerService, AuthService } from "../services/api";
 import { motion } from "framer-motion";
+import { toast } from "react-hot-toast";
 
-export default function HODGivings() {
-  const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(false);
+export default function HODDashboard() {
+  const [partners, setPartners] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
-  const limit = 30;
+  const [error, setError] = useState(null);
+  const limit = 25; // rows per page
 
-  // Get HOD’s arm from stored role
-  const role = AuthService.getRole(); // e.g., "HealingHOD"
+  // Determine HOD arm from role
+  const role = AuthService.getRole(); // HealingHOD, RhapsodyHOD, MinistryHOD
   const armMap = {
     HealingHOD: "Healing School",
     RhapsodyHOD: "Rhapsody",
     MinistryHOD: "Ministry",
   };
-  const armName = armMap[role] || "Healing School";
+  const armName = armMap[role] || "Unknown Arm";
 
+  // Fetch partner data for the arm
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchPartners = async () => {
       setLoading(true);
+      setError(null);
       try {
         const res = await PartnerService.getByArm(armName);
-        setData(res.data);
+        if (res.data) setPartners(res.data);
+        else setPartners([]);
       } catch (err) {
-        console.error("Error fetching HOD givings:", err);
+        console.error("Error fetching HOD data:", err);
+        setError("Failed to load data. Please try again.");
+        toast.error("Error fetching data for HOD dashboard");
       } finally {
         setLoading(false);
       }
     };
-    fetchData();
+
+    fetchPartners();
   }, [armName]);
 
-  const paginatedData = data.slice((page - 1) * limit, page * limit);
-  const totalPages = Math.ceil(data.length / limit);
+  // Pagination logic
+  const totalPages = Math.ceil(partners.length / limit);
+  const paginatedData = partners.slice((page - 1) * limit, page * limit);
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-6 text-gray-800">
-        {armName} Partnership Givings
+    <div className="p-6 bg-gray-50 min-h-screen">
+      <h1 className="text-3xl font-semibold text-gray-800 mb-6">
+        {armName} Partnership Dashboard
       </h1>
 
-      {/* Table */}
-      <motion.div
-        key={armName}
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="bg-white shadow rounded-2xl overflow-x-auto"
-      >
-        {loading ? (
-          <div className="p-6 text-center text-gray-500">Loading...</div>
-        ) : (
-          <table className="w-full text-sm text-left text-gray-700">
-            <thead className="bg-gray-50 text-gray-600 uppercase text-xs">
-              <tr>
-                <th className="px-4 py-3">Full Name</th>
-                <th className="px-4 py-3">Church</th>
-                <th className="px-4 py-3">Group</th>
-                <th className="px-4 py-3 text-right">Amount Given (₦)</th>
-                <th className="px-4 py-3 text-right">Last Giving Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedData.length === 0 ? (
+      {loading ? (
+        <div className="text-center py-12 text-gray-500">Loading data...</div>
+      ) : error ? (
+        <div className="text-center py-12 text-red-500">{error}</div>
+      ) : (
+        <>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="overflow-x-auto bg-white shadow rounded-2xl"
+          >
+            <table className="w-full text-left text-sm text-gray-700">
+              <thead className="bg-gray-100 text-gray-600 uppercase text-xs">
                 <tr>
-                  <td colSpan="5" className="px-4 py-6 text-center text-gray-500">
-                    No data found
-                  </td>
+                  <th className="px-4 py-3">Full Name</th>
+                  <th className="px-4 py-3">Church</th>
+                  <th className="px-4 py-3">Group</th>
+                  <th className="px-4 py-3 text-right">Total Giving (₦)</th>
+                  <th className="px-4 py-3 text-right">Last Giving Date</th>
                 </tr>
-              ) : (
-                paginatedData.map((partner, idx) => (
-                  <tr
-                    key={idx}
-                    className="border-b hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="px-4 py-3">{partner.fullName}</td>
-                    <td className="px-4 py-3">{partner.church}</td>
-                    <td className="px-4 py-3">{partner.group}</td>
-                    <td className="px-4 py-3 text-right">
-                      ₦{partner.totalAmount?.toLocaleString() || 0}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {partner.lastDate
-                        ? new Date(partner.lastDate).toLocaleDateString()
-                        : "-"}
+              </thead>
+              <tbody>
+                {paginatedData.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="px-4 py-6 text-center text-gray-500">
+                      No data found
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        )}
-      </motion.div>
+                ) : (
+                  paginatedData.map((partner, idx) => (
+                    <tr
+                      key={partner._id || idx}
+                      className="border-b hover:bg-gray-50 transition-colors"
+                    >
+                      <td className="px-4 py-3">{partner.fullName}</td>
+                      <td className="px-4 py-3">{partner.church}</td>
+                      <td className="px-4 py-3">{partner.group}</td>
+                      <td className="px-4 py-3 text-right">
+                        ₦{partner.totalAmount?.toLocaleString() || 0}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {partner.lastDate
+                          ? new Date(partner.lastDate).toLocaleDateString()
+                          : "-"}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </motion.div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex justify-between items-center mt-6">
-          <button
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-            className="px-4 py-2 bg-gray-100 rounded-lg disabled:opacity-50"
-          >
-            Previous
-          </button>
-          <p className="text-gray-600">
-            Page {page} of {totalPages}
-          </p>
-          <button
-            disabled={page === totalPages}
-            onClick={() => setPage(page + 1)}
-            className="px-4 py-2 bg-gray-100 rounded-lg disabled:opacity-50"
-          >
-            Next
-          </button>
-        </div>
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex justify-between items-center mt-6">
+              <button
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+                className="px-4 py-2 bg-gray-100 rounded-lg disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <p className="text-gray-600">
+                Page {page} of {totalPages}
+              </p>
+              <button
+                disabled={page === totalPages}
+                onClick={() => setPage(page + 1)}
+                className="px-4 py-2 bg-gray-100 rounded-lg disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

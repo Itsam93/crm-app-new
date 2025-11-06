@@ -1,168 +1,173 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PartnerService } from "../../services/api";
+import { AdminService } from "../../services/adminService";
+import { Server, Users, FileText, Box, LogOut } from "lucide-react";
+import { motion } from "framer-motion";
+import { AuthService } from "../../services/authService";
 
-const AdminDashboard = () => {
+const StatCard = ({ title, value, description, onClick, icon }) => (
+  <motion.button
+    onClick={onClick}
+    whileHover={{ scale: 1.03 }}
+    whileTap={{ scale: 0.98 }}
+    className="flex flex-col items-start p-5 bg-white rounded-2xl shadow-md hover:shadow-lg transition-all w-full text-left border border-gray-100"
+  >
+    <div className="flex items-center gap-4">
+      <div className="p-3 bg-gradient-to-br from-blue-100 to-blue-50 rounded-xl shadow-sm">
+        {icon}
+      </div>
+      <div>
+        <div className="text-sm text-gray-500">{title}</div>
+        <div className="text-2xl font-bold text-gray-800 mt-1">{value}</div>
+        {description && (
+          <div className="mt-2 text-xs text-gray-400">{description}</div>
+        )}
+      </div>
+    </div>
+  </motion.button>
+);
+
+export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [summary, setSummary] = useState({
-    totalPartners: 0,
-    healing: 0,
-    rhapsody: 0,
-    ministry: 0,
-  });
-  const [recent, setRecent] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-useEffect(() => {
-  const token = localStorage.getItem("crm_token");
-  if (!token) {
-    navigate("/login");
-    return;
-  }
-
-  const fetchDashboardData = async () => {
+  const fetchSummary = async () => {
+    setLoading(true);
+    setError("");
     try {
-      const partners = await PartnerService.getAll();
-      const healing = partners.filter(p => p.partnershipArm === "Healing School").length;
-      const rhapsody = partners.filter(p => p.partnershipArm === "Rhapsody").length;
-      const ministry = partners.filter(p => p.partnershipArm === "Ministry Programs").length;
-
-      setSummary({
-        totalPartners: partners.length,
-        healing,
-        rhapsody,
-        ministry,
-      });
-
-      const sortedRecent = partners
-        .slice()
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        .slice(0, 10)
-        .map(p => ({
-          fullName: p.fullName || "N/A",
-          church: p.church || "N/A",
-          partnershipArm: p.partnershipArm || "N/A",
-          amount: Number(p.amount || 0),
-          date: p.createdAt || null,
-        }));
-
-      setRecent(sortedRecent);
+      const data = await AdminService.getSummary();
+      setSummary(data);
     } catch (err) {
-      console.error("Error fetching admin dashboard data:", err);
-      setError("Failed to load dashboard data. Please try again later.");
+      console.error("Error fetching admin summary:", err);
+      setError("Unable to load dashboard. Please try again later.");
     } finally {
       setLoading(false);
     }
   };
 
-  fetchDashboardData();
-}, []);
+  useEffect(() => {
+    fetchSummary();
+  }, []);
 
   const handleLogout = () => {
-    localStorage.clear();
-    navigate("/login");
+    AuthService.logout();
   };
 
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-500 text-lg">Loading dashboard...</p>
-      </div>
-    );
-
-  if (error)
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-red-500 text-lg">{error}</p>
-      </div>
-    );
-
-  const summaryCards = [
-    { title: "Total Partnerships", value: summary.totalPartners, color: "text-blue-700" },
-    { title: "Healing Partnership", value: summary.healing, color: "text-green-600" },
-    { title: "Rhapsody Partnership", value: summary.rhapsody, color: "text-purple-600" },
-    { title: "Ministry Programs Partnership", value: summary.ministry, color: "text-orange-500", span: true },
-  ];
-
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Navbar */}
-      <div className="flex items-center justify-between bg-blue-800 text-white p-4 shadow">
-        <h1 className="text-xl font-semibold">Admin Dashboard</h1>
-        <div className="space-x-4">
-          <button
-            onClick={() => navigate("/admin/manage")}
-            className="bg-white text-blue-700 px-3 py-1 rounded-lg font-semibold hover:bg-gray-100"
-          >
-            Manage Partners
-          </button>
-          <button
-            onClick={() => navigate("/admin/reports")}
-            className="bg-white text-blue-700 px-3 py-1 rounded-lg font-semibold hover:bg-gray-100"
-          >
-            Reports
-          </button>
-          <button
-            onClick={handleLogout}
-            className="bg-red-600 px-3 py-1 rounded-lg font-semibold hover:bg-red-700"
-          >
-            Logout
-          </button>
-        </div>
+    <div className="p-8 min-h-screen bg-gray-50 relative">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition"
+        >
+          <LogOut size={18} />
+          Logout
+        </button>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-6">
-        {summaryCards.map((card, idx) => (
-          <div
-            key={idx}
-            className={`bg-white shadow rounded-2xl p-4 ${card.span ? "sm:col-span-3" : ""}`}
-          >
-            <h2 className="text-gray-600 text-sm">{card.title}</h2>
-            <p className={`text-2xl font-bold ${card.color}`}>{card.value}</p>
+      {/* Loading Overlay */}
+      {loading && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-white/70 backdrop-blur-sm">
+          <div className="flex flex-col items-center animate-pulse">
+            <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            <p className="mt-4 text-gray-700 font-medium">Loading dashboard...</p>
           </div>
-        ))}
-      </div>
-
-      {/* Recent Activities Table */}
-      <div className="p-6">
-        <h2 className="text-lg font-semibold mb-3 text-gray-700">Recent Partnership Entries</h2>
-        <div className="bg-white rounded-2xl shadow overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="bg-blue-800 text-white text-left">
-                <th className="p-3">Name</th>
-                <th className="p-3">Church</th>
-                <th className="p-3">Arm</th>
-                <th className="p-3">Amount</th>
-                <th className="p-3">Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.length > 0 ? (
-                recent.map((r, i) => (
-                  <tr key={i} className="border-b hover:bg-gray-50">
-                    <td className="p-3">{r.fullName}</td>
-                    <td className="p-3">{r.church}</td>
-                    <td className="p-3">{r.partnershipArm}</td>
-                    <td className="p-3">₦{r.amount.toLocaleString()}</td>
-                    <td className="p-3">{r.date ? new Date(r.date).toLocaleDateString() : "N/A"}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="5" className="p-4 text-center text-gray-400">
-                    No recent partnership entries
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
         </div>
-      </div>
+      )}
+
+      {/* Error */}
+      {error && (
+        <div className="mb-5 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg flex justify-between items-center">
+          <span>{error}</span>
+          <button
+            onClick={fetchSummary}
+            className="text-sm font-semibold underline hover:text-red-900"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!loading && !error && !summary && (
+        <div className="text-center text-gray-400 mt-12 italic">
+          No dashboard data available yet.
+        </div>
+      )}
+
+      {/* Dashboard Cards */}
+      {summary && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <StatCard
+              title="Group Management"
+              value={summary?.totalGroups ?? "—"}
+              description="Manage and monitor all groups"
+              onClick={() => navigate("/admin/groups")}
+              icon={<Server size={22} className="text-blue-600" />}
+            />
+
+            <StatCard
+              title="Church Management"
+              value={summary?.totalChurches ?? "—"}
+              description="Churches under the zone"
+              onClick={() => navigate("/admin/churches")}
+              icon={<Users size={22} className="text-green-600" />}
+            />
+
+            <StatCard
+              title="Member Management"
+              value={summary?.totalMembers ?? "—"}
+              description="Registered active members"
+              onClick={() => navigate("/admin/members")}
+              icon={<Box size={22} className="text-purple-600" />}
+            />
+
+            <StatCard
+              title="Partnership Management"
+              value={
+                summary?.totalGivingsAmount
+                  ? `₦${Number(summary.totalGivingsAmount).toLocaleString()}`
+                  : "—"
+              }
+              description={`${summary?.totalGivingsCount ?? 0} givings recorded`}
+              onClick={() => navigate("/admin/partnership")}
+              icon={<FileText size={22} className="text-red-600" />}
+            />
+          </div>
+
+          {/* Quick Actions */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              onClick={() => navigate("/admin/givings/new")}
+              className="py-3 px-4 rounded-xl bg-green-600 text-white font-semibold shadow hover:bg-green-700"
+            >
+              + Add Giving
+            </motion.button>
+
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              onClick={() => navigate("/admin/givings/bulk")}
+              className="py-3 px-4 rounded-xl bg-indigo-600 text-white font-semibold shadow hover:bg-indigo-700"
+            >
+              Bulk Upload
+            </motion.button>
+
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              onClick={() => navigate("/admin/reports")}
+              className="py-3 px-4 rounded-xl bg-gray-200 text-gray-900 font-semibold shadow hover:bg-gray-300"
+            >
+              View Reports
+            </motion.button>
+          </div>
+        </>
+      )}
     </div>
   );
-};
-
-export default AdminDashboard;
+}

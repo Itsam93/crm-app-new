@@ -1,39 +1,53 @@
+// src/pages/hod/HODGivings.jsx
 import { useEffect, useState } from "react";
-import { PartnerService, AuthService } from "../../services/api";
 import { motion } from "framer-motion";
-
+import { AuthService } from "../../services/AuthService";
+import { PartnerService } from "../../services/PartnerService"; 
 export default function HODGivings() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const limit = 30;
 
-  // Get HOD’s arm from stored role
-  const role = AuthService.getRole(); // e.g., "HealingHOD"
+  // ✅ Get the HOD's arm from stored role
+  const role = AuthService.getRole(); 
   const armMap = {
-    HealingHOD: "Healing School",
-    RhapsodyHOD: "Rhapsody",
-    MinistryHOD: "Ministry",
+    healing_hod: "Healing School",
+    rhapsody_hod: "Rhapsody",
+    ministry_hod: "Ministry",
   };
-  const armName = armMap[role] || "Healing School";
+  const armName = armMap[role?.toLowerCase()] || "Healing School";
 
+  // ✅ Fetch Data
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
       try {
         const res = await PartnerService.getByArm(armName);
-        setData(res.data);
+
+        // ✅ Safely extract array
+        const records = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.data)
+          ? res.data.data
+          : [];
+
+        setData(records);
       } catch (err) {
         console.error("Error fetching HOD givings:", err);
+        setData([]);
       } finally {
         setLoading(false);
       }
     };
+
     fetchData();
   }, [armName]);
 
-  const paginatedData = data.slice((page - 1) * limit, page * limit);
-  const totalPages = Math.ceil(data.length / limit);
+  // ✅ Pagination (safe)
+  const safeData = Array.isArray(data) ? data : [];
+  const paginatedData = safeData.slice((page - 1) * limit, page * limit);
+  const totalPages = Math.ceil(safeData.length / limit);
 
   return (
     <div className="p-6">
@@ -65,7 +79,10 @@ export default function HODGivings() {
             <tbody>
               {paginatedData.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-4 py-6 text-center text-gray-500">
+                  <td
+                    colSpan="5"
+                    className="px-4 py-6 text-center text-gray-500"
+                  >
                     No data found
                   </td>
                 </tr>

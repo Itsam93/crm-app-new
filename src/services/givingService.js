@@ -1,22 +1,49 @@
 import api from "./api";
 
-const getGivings = async () => {
-  const { data } = await api.get("/givings");
-  return data;
-};
+export const givingService = {
+  // Fetch all givings
+  getAll: async () => {
+    try {
+      const res = await api.get("/givings");
+      return res.data;
+    } catch (error) {
+      console.error("Error fetching givings:", error);
+      throw error;
+    }
+  },
 
-const createGiving = async (giving) => {
-  const { data } = await api.post("/givings", giving);
-  return data;
-};
+  // Add a single giving record
+  add: async (givingData) => {
+    try {
+      const res = await api.post("/givings", givingData);
+      return res.data;
+    } catch (error) {
+      console.error("Error adding giving:", error);
+      throw error;
+    }
+  },
 
-const updateGiving = async (id, giving) => {
-  const { data } = await api.put(`/givings/${id}`, giving);
-  return data;
-};
+  // Upload bulk giving data (CSV or Excel)
+  bulkUpload: async (formData) => {
+    try {
+      const res = await api.post("/givings/bulk", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return res.data;
+    } catch (error) {
+      console.error("Error uploading bulk giving:", error);
+      throw error;
+    }
+  },
 
-const deleteGiving = async (id) => {
-  await api.delete(`/givings/${id}`);
+  // Fetch reports by type (e.g., monthly, yearly, etc.)
+  getReports: async (type) => {
+    try {
+      const res = await api.get(`/givings/reports/${type}`);
+      return res.data;
+    } catch (error) {
+      console.error("Error fetching giving reports:", error);
+      throw error;
+    }
+  },
 };
-
-export default { getGivings, createGiving, updateGiving, deleteGiving };
