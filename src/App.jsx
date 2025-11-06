@@ -13,7 +13,7 @@ import { AuthService } from "./services/authService";
 import AdminLayout from "./layouts/AdminLayout.jsx";
 
 // Admin Pages
-import AdminDashboard from "./pages/admin/Dashboard";
+import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
 import Church from "./pages/admin/Church.jsx";
 import Givings from "./pages/admin/Givings.jsx";
 import Member from "./pages/admin/Member.jsx";
