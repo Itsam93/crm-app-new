@@ -9,7 +9,7 @@ import {
 } from "react-router-dom";
 import { AuthService } from "./services/authService";
 
-// Layout
+// Layouts
 import AdminLayout from "./layouts/AdminLayout.jsx";
 
 // Admin Pages
@@ -19,38 +19,38 @@ import Givings from "./pages/admin/Givings.jsx";
 import Member from "./pages/admin/Member.jsx";
 import PartnershipManagement from "./pages/admin/PartnershipManagement.jsx";
 import Group from "./pages/admin/Group.jsx";
-import GroupTable from "./pages/admin/GroupTable.jsx"; 
-
-// HOD / Viewer Pages
-import HODGivings from "./pages/hod/HODGivings.jsx";
+import GroupTable from "./pages/admin/GroupTable.jsx";
 
 // Public Pages
 import Login from "./pages/Login.jsx";
 import HomePage from "./pages/home/HomePage.jsx";
 
-/* ==============================================================
-   DEFAULT REDIRECT PATHS BY ROLE
-   ============================================================== */
+// HOD Dashboard
+import HodDashboard from "./pages/hod/Dashboard.jsx";
+
+/* ================================
+   Role-based dashboard paths
+================================ */
 const roleRoutes = {
   admin: "/admin/dashboard",
-  healing_hod: "/hod/givings",
-  rhapsody_hod: "/hod/givings",
-  ministry_hod: "/hod/givings",
-  viewer: "/hod/givings",
+  healing_hod: "/hod/dashboard",
+  rhapsody_hod: "/hod/dashboard",
+  ministry_hod: "/hod/dashboard",
+  viewer: "/hod/dashboard",
 };
 
-/* ==============================================================
-   PROTECTED ROUTE COMPONENT
-   ============================================================== */
+/* ================================
+   Protected Route Component
+================================ */
 function ProtectedRoute({ children, roles }) {
   const [userRole, setUserRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const location = useLocation();
 
   useEffect(() => {
-    const role = AuthService.getRole();
+    const role = AuthService.getRole()?.toLowerCase();
     if (AuthService.isAuthenticated() && role) {
-      setUserRole(role.toLowerCase());
+      setUserRole(role);
     }
     setLoading(false);
   }, []);
@@ -71,16 +71,25 @@ function ProtectedRoute({ children, roles }) {
   }
 
   if (roles && !roles.includes(userRole)) {
-    const redirectTo = roleRoutes[userRole] || "/login";
+    const redirectTo = roleRoutes[userRole] || "/";
     return <Navigate to={redirectTo} replace />;
   }
 
   return children;
 }
 
-/* ==============================================================
-   MAIN APP COMPONENT
-   ============================================================== */
+/* ================================
+   Automatic Redirect After Login
+================================ */
+function LoginRedirect() {
+  const role = AuthService.getRole()?.toLowerCase();
+  const target = roleRoutes[role] || "/login";
+  return <Navigate to={target} replace />;
+}
+
+/* ================================
+   Main App Component
+================================ */
 export default function App() {
   return (
     <Router>
@@ -89,66 +98,39 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<Login />} />
 
+        {/* ===== REDIRECT LOGGED IN USERS ===== */}
+        <Route path="/redirect" element={<LoginRedirect />} />
+
         {/* ===== ADMIN ROUTES ===== */}
         <Route
-          path="/admin"
+          path="/admin/*"
           element={
             <ProtectedRoute roles={["admin"]}>
               <AdminLayout />
             </ProtectedRoute>
           }
         >
-          {/* Default route */}
           <Route index element={<Navigate to="dashboard" replace />} />
-
-          {/* Main admin pages */}
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="churches" element={<Church />} />
-          <Route path="groups" element={<Group />} /> {/* ✅ Main Group page */}
-          <Route path="groups/table" element={<GroupTable />} /> {/* ✅ Table page */}
+          <Route path="groups" element={<Group />} />
+          <Route path="groups/table" element={<GroupTable />} />
           <Route path="givings" element={<Givings />} />
           <Route path="members" element={<Member />} />
           <Route path="partnership" element={<PartnershipManagement />} />
-
-          {/* Placeholder pages for dashboard buttons */}
-          <Route path="givings/new" element={<div>New Giving Page</div>} />
-          <Route path="givings/bulk" element={<div>Bulk Upload Page</div>} />
-          <Route path="reports" element={<div>Reports Page</div>} />
         </Route>
 
-        {/* ===== HOD / VIEWER ROUTES ===== */}
+        {/* ===== HOD / VIEWER DASHBOARD ===== */}
         <Route
-          path="/hod/givings"
+          path="/hod/dashboard"
           element={
-            <ProtectedRoute
-              roles={[
-                "healing_hod",
-                "rhapsody_hod",
-                "ministry_hod",
-                "viewer",
-              ]}
-            >
-              <HODGivings />
+            <ProtectedRoute roles={["healing_hod","rhapsody_hod","ministry_hod","viewer"]}>
+              <HodDashboard />
             </ProtectedRoute>
           }
         />
 
-        {/* ===== UNIVERSAL REDIRECT ===== */}
-        <Route
-          path="/redirect"
-          element={
-            AuthService.isAuthenticated() ? (
-              <Navigate
-                to={roleRoutes[AuthService.getRole()?.toLowerCase()] || "/login"}
-                replace
-              />
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
-        />
-
-        {/* ===== FALLBACK ===== */}
+        {/* ===== CATCH-ALL / FALLBACK ===== */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>

@@ -1,60 +1,52 @@
-// src/services/authService.js
+// src/services/authService.js 
 import api from "./api";
 
 export const AuthService = {
-  /* ==============================================================
-     LOGIN: authenticate user and save token + role
-  ============================================================== */
   async login(role, password) {
     const res = await api.post("/auth/login", { role, password });
-    const { token, role: loggedRole } = res.data;
+    const { token, role: loggedRole, userId } = res.data; // assume backend returns userId
 
-    // Save securely in localStorage
     localStorage.setItem("token", token);
     localStorage.setItem("role", loggedRole.toLowerCase());
+    localStorage.setItem("userId", userId); // store HOD ID
 
-    console.log("✅ Logged in as:", loggedRole);
-    return { token, role: loggedRole.toLowerCase() };
+    console.log("✅ Logged in as:", loggedRole, "ID:", userId);
+    return { token, role: loggedRole.toLowerCase(), userId };
   },
 
-  /* ==============================================================
-     LOGOUT: clear credentials and redirect to login
-  ============================================================== */
   logout(reason = "Session expired") {
     console.warn("🚪 Logging out:", reason);
     localStorage.removeItem("token");
     localStorage.removeItem("role");
+    localStorage.removeItem("userId"); // clear stored ID
     window.location.href = "/login";
   },
 
-  /* ==============================================================
-     GET USER ROLE
-  ============================================================== */
   getRole() {
     const role = localStorage.getItem("role");
     return role ? role.toLowerCase() : null;
   },
 
-  /* ==============================================================
-     AUTH CHECK (handles JWT + mock tokens)
-     → Automatically logs out if expired
-  ============================================================== */
+  setRole(role) {
+    if (role) localStorage.setItem("role", role.toLowerCase());
+  },
+
+  // ✅ New getter for HOD ID
+  getUserId() {
+    return localStorage.getItem("userId") || null;
+  },
+
   isAuthenticated() {
     const token = localStorage.getItem("token");
     if (!token) return false;
-
-    // Non-JWT tokens (mock/dev mode)
     if (!token.includes(".")) return true;
-
     try {
       const payload = JSON.parse(atob(token.split(".")[1]));
       const exp = payload.exp ? payload.exp * 1000 : null;
-
       if (exp && exp < Date.now()) {
         this.logout("Token expired");
         return false;
       }
-
       return true;
     } catch (err) {
       console.error("Invalid token format:", err);
@@ -63,20 +55,14 @@ export const AuthService = {
     }
   },
 
-  /* ==============================================================
-     AUTO-LOGOUT TIMER (optional: call on app start)
-  ============================================================== */
   startAutoLogoutTimer() {
     const token = localStorage.getItem("token");
     if (!token || !token.includes(".")) return;
-
     try {
       const payload = JSON.parse(atob(token.split(".")[1]));
       const exp = payload.exp ? payload.exp * 1000 : null;
       if (!exp) return;
-
       const remainingTime = exp - Date.now();
-
       if (remainingTime > 0) {
         setTimeout(() => {
           this.logout("Session expired (auto)");

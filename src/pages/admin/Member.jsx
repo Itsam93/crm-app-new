@@ -55,13 +55,18 @@ const Members = () => {
   useEffect(() => { fetchData(); }, []);
 
   useEffect(() => {
-  if (groupFilter) {
-    setFilteredChurches(churches.filter((ch) => ch.group?._id === groupFilter));
+  if (formData.group) {
+    setFilteredChurches(
+      churches.filter((ch) =>
+        (typeof ch.group === "object" ? ch.group._id : ch.group) === formData.group
+      )
+    );
   } else {
     setFilteredChurches([]);
-    setChurchFilter(""); // reset church filter if no group selected
+    setFormData(prev => ({ ...prev, church: "" })); // clear selected church if group is cleared
   }
-}, [groupFilter, churches]);
+}, [formData.group, churches]);
+
 
 
   const handleSubmit = async (e) => {

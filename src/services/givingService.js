@@ -1,4 +1,6 @@
 import api from "./api";
+import axios from "axios";
+
 
 export const givingService = {
   // Fetch all givings
@@ -37,13 +39,13 @@ export const givingService = {
   },
 
   // Fetch reports by type (e.g., monthly, yearly, etc.)
-  getReports: async (type) => {
+ getReports: async (type) => {
     try {
-      const res = await api.get(`/givings/reports/${type}`);
+      const res = await api.get("/givings/reports", { params: { type } });
       return res.data;
-    } catch (error) {
-      console.error("Error fetching giving reports:", error);
-      throw error;
+    } catch (err) {
+      console.error("Error fetching giving reports:", err);
+      throw err;
     }
   },
 };

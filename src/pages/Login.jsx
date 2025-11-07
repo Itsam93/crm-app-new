@@ -12,52 +12,68 @@ export default function Login() {
   const location = useLocation();
 
   const roleRoutes = {
-    admin: "/admin/dashboard",
-    hod: "/hod/givings",
-    healing_hod: "/hod/givings",
-    rhapsody_hod: "/hod/givings",
-    ministry_hod: "/hod/givings",
-    viewer: "/viewer/dashboard",
-  };
+  admin: "/admin/dashboard",
+  healing_hod: "/hod/dashboard",
+  rhapsody_hod: "/hod/dashboard",
+  ministry_hod: "/hod/dashboard",
+  viewer: "/hod/dashboard",
+};
+  // HOD backend roles
+  const hodRoles = ["healing_hod", "rhapsody_hod", "ministry_hod"];
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const selectedRole = params.get("role")?.toLowerCase() || "";
     setRole(selectedRole);
+    console.log("URL role param:", selectedRole);
 
     const currentRole = AuthService.getRole();
+    console.log("Current role from localStorage:", currentRole);
     if (currentRole && currentRole !== selectedRole) {
       AuthService.logout();
     }
   }, [location.search]);
 
-  // ✅ Redirect if already authenticated
+  // Redirect if already authenticated
   useEffect(() => {
     const currentRole = AuthService.getRole();
     if (AuthService.isAuthenticated() && currentRole && roleRoutes[currentRole]) {
       navigate(roleRoutes[currentRole], { replace: true });
     }
-  }, []); // run once
+  }, [navigate]);
 
   const handleLogin = async (e) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+  e.preventDefault();
+  setError("");
+  setLoading(true);
 
+  const rolesToTry = role === "hod" ? hodRoles : [role];
+  let loggedRole = null;
+
+  for (const backendRole of rolesToTry) {
     try {
-      // ✅ Pass role to AuthService
-      const { role: loggedRole } = await AuthService.login(role, password);
-      const target = roleRoutes[loggedRole] || "/login";
-
-      // small delay for smoother UX
-      setTimeout(() => navigate(target, { replace: true }), 800);
+      const res = await AuthService.login(backendRole, password);
+      loggedRole = res.role;
+      break;
     } catch (err) {
-      setError(err.response?.data?.message || "Invalid password");
-      setLoading(false);
+      console.warn(`Login failed for role ${backendRole}:`, err.response?.data?.message || err.message);
     }
-  };
+  }
 
-  // ✅ Dynamic heading & button color based on role
+  if (loggedRole) {
+    // Save role
+    AuthService.setRole(loggedRole);
+
+    // Redirect to target page (previously intended or dashboard)
+    const from = location.state?.from?.pathname || roleRoutes[loggedRole] || "/";
+    navigate(from, { replace: true });
+  } else {
+    setError("Invalid role or password");
+    setLoading(false);
+  }
+};
+
+
   const getTitle = () => {
     switch (role) {
       case "admin":
@@ -92,7 +108,6 @@ export default function Login() {
 
   return (
     <div className="relative flex h-screen items-center justify-center bg-gray-100 overflow-hidden">
-      {/* ✅ Back to Home */}
       <Link
         to="/"
         className="absolute top-6 left-6 text-blue-600 font-semibold hover:underline flex items-center gap-1"
@@ -100,7 +115,6 @@ export default function Login() {
         ← Back to Home
       </Link>
 
-      {/* ✅ Blur + Spinner Overlay when loading */}
       {loading && (
         <div className="absolute inset-0 bg-white/40 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="flex flex-col items-center">
@@ -131,13 +145,11 @@ export default function Login() {
         </div>
       )}
 
-      {/* ✅ Login Card */}
       <div
         className={`bg-white p-8 rounded-2xl shadow-md w-96 transition-all duration-300 ${
           loading ? "blur-sm" : ""
         }`}
       >
-        {/* Dynamic Title */}
         <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">
           {getTitle()}
         </h2>

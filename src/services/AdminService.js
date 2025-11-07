@@ -14,12 +14,23 @@ export const AdminService = {
     }
   },
 
+  // ✅ NEW: Upcoming Birthdays
+  async getUpcomingBirthdays() {
+    try {
+      const res = await api.get("/admin/upcoming-birthdays");
+      return res.data;
+    } catch (error) {
+      console.error("Error fetching upcoming birthdays:", error);
+      throw error;
+    }
+  },
+
   // ==========================
   // GROUP MANAGEMENT
   // ==========================
   async getGroups() {
     try {
-      const res = await api.get("/admin/groups"); // updated
+      const res = await api.get("/admin/groups");
       return res.data;
     } catch (error) {
       console.error("Error fetching groups:", error);
@@ -105,7 +116,7 @@ export const AdminService = {
   // ==========================
   async getMembers() {
     try {
-      const res = await api.get("/admin/members"); // already correct
+      const res = await api.get("/admin/members");
       return res.data;
     } catch (error) {
       console.error("Error fetching members:", error);
@@ -180,6 +191,9 @@ export const AdminService = {
     }
   },
 
+  // ==========================
+  // REPORTS
+  // ==========================
   async getReports() {
     try {
       const res = await api.get("/admin/reports");
