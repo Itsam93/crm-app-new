@@ -1,77 +1,124 @@
-// src/services/authService.js 
+// src/services/authService.js
 import api from "./api";
 
+const HOD_ROLES = ["healing_hod", "rhapsody_hod", "ministry_hod"];
+
 export const AuthService = {
+  /**
+   * LOGIN
+   */
   async login(role, password) {
-    const res = await api.post("/auth/login", { role, password });
-    const { token, role: loggedRole, userId } = res.data; // assume backend returns userId
+    console.log("🔑 Attempting login with role:", role);
 
-    localStorage.setItem("token", token);
-    localStorage.setItem("role", loggedRole.toLowerCase());
-    localStorage.setItem("userId", userId); // store HOD ID
+    try {
+      const res = await api.post("/auth/login", { role, password });
+      console.log("📥 Login response from API:", res.data);
 
-    console.log("✅ Logged in as:", loggedRole, "ID:", userId);
-    return { token, role: loggedRole.toLowerCase(), userId };
+      const { token, role: loggedRole, userId } = res.data;
+      if (!token) throw new Error("Token not returned from API");
+
+      // Store token and normalized role
+      localStorage.setItem("token", token);
+      localStorage.setItem("role", loggedRole.toLowerCase());
+
+      // Store the correct ID based on role type
+      if (HOD_ROLES.includes(loggedRole.toLowerCase())) {
+        localStorage.setItem("hodId", userId);
+        localStorage.removeItem("userId");
+        console.log("💼 HOD detected → stored hodId:", userId);
+      } else {
+        localStorage.setItem("userId", userId);
+        localStorage.removeItem("hodId");
+        console.log("👤 Regular user → stored userId:", userId);
+      }
+
+      // Start auto-logout timer
+      this.startAutoLogoutTimer();
+      return { token, role: loggedRole.toLowerCase(), userId };
+    } catch (err) {
+      console.error("❌ Login failed:", err.response?.data || err.message);
+      throw err;
+    }
   },
 
+  /**
+   * LOGOUT
+   */
   logout(reason = "Session expired") {
-    console.warn("🚪 Logging out:", reason);
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    localStorage.removeItem("userId"); // clear stored ID
-    window.location.href = "/login";
+    console.warn("🚪 Logging out user:", reason);
+    ["token", "role", "hodId", "userId"].forEach((k) => localStorage.removeItem(k));
+    window.location.replace("/login");
   },
 
+  /**
+   * ROLE HELPERS
+   */
   getRole() {
-    const role = localStorage.getItem("role");
-    return role ? role.toLowerCase() : null;
+    return localStorage.getItem("role")?.toLowerCase() || null;
   },
 
-  setRole(role) {
-    if (role) localStorage.setItem("role", role.toLowerCase());
-  },
-
-  // ✅ New getter for HOD ID
   getUserId() {
-    return localStorage.getItem("userId") || null;
+    return localStorage.getItem("hodId") || localStorage.getItem("userId") || null;
   },
 
+  /**
+   * AUTH HEADER
+   */
+  getAuthHeader() {
+    const token = localStorage.getItem("token");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  },
+
+  /**
+   * AUTH CHECK
+   */
   isAuthenticated() {
     const token = localStorage.getItem("token");
     if (!token) return false;
-    if (!token.includes(".")) return true;
+
     try {
       const payload = JSON.parse(atob(token.split(".")[1]));
       const exp = payload.exp ? payload.exp * 1000 : null;
+
       if (exp && exp < Date.now()) {
+        console.warn("⏰ Token expired, forcing logout...");
         this.logout("Token expired");
         return false;
       }
+
+      console.log("✅ Token valid for role:", payload.role);
       return true;
     } catch (err) {
-      console.error("Invalid token format:", err);
+      console.warn("Invalid token format", err);
       this.logout("Invalid token");
       return false;
     }
   },
 
+  /**
+   * AUTO LOGOUT TIMER
+   */
   startAutoLogoutTimer() {
     const token = localStorage.getItem("token");
-    if (!token || !token.includes(".")) return;
+    if (!token) return;
+
     try {
       const payload = JSON.parse(atob(token.split(".")[1]));
       const exp = payload.exp ? payload.exp * 1000 : null;
+
       if (!exp) return;
-      const remainingTime = exp - Date.now();
-      if (remainingTime > 0) {
-        setTimeout(() => {
-          this.logout("Session expired (auto)");
-        }, remainingTime);
+      const remaining = exp - Date.now();
+
+      if (remaining > 0) {
+        console.log(`🕒 Auto logout scheduled in ${(remaining / 1000 / 60).toFixed(1)} minutes`);
+        setTimeout(() => this.logout("Session expired (auto)"), remaining);
       } else {
-        this.logout("Session already expired");
+        this.logout("Token expired");
       }
     } catch (err) {
-      console.error("Auto-logout error:", err);
+      console.error("Auto logout error:", err);
     }
   },
 };
+
+export default AuthService;

@@ -1,93 +1,109 @@
-// src/pages/hod/HodDashboard.jsx
-import { useState, useEffect } from "react";
-import { AuthService } from "../../services/authService";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { saveAs } from "file-saver";
+import * as XLSX from "xlsx";
+import { AuthService } from "../../services/authService";
 import api from "../../services/api";
 
+const HOD_ROLES = ["healing_hod", "rhapsody_hod", "ministry_hod"];
+
 export default function HodDashboard() {
-  const [loading, setLoading] = useState(true);
-  const [view, setView] = useState("dashboard"); // dashboard | individual | church | group
-  const [totalGiving, setTotalGiving] = useState(0);
-  const [topIndividuals, setTopIndividuals] = useState([]);
-  const [topChurches, setTopChurches] = useState([]);
-  const [topGroups, setTopGroups] = useState([]);
-  const [reportsData, setReportsData] = useState([]);
-  const [reportsLoading, setReportsLoading] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-
   const navigate = useNavigate();
-  const role = AuthService.getRole();
-  const hodId = AuthService.getUserId(); // Current HOD ID
+  const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [givings, setGivings] = useState([]);
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [partnershipArm, setPartnershipArm] = useState("");
+  const [hodId, setHodId] = useState("");
 
-  const hodDisplayName = () => {
-    if (!role) return "";
-    if (role.includes("rhapsody")) return "Rhapsody HOD";
-    if (role.includes("healing")) return "Healing School HOD";
-    if (role.includes("ministry")) return "Ministry Programs HOD";
-    return "HOD";
-  };
-
-  useEffect(() => {
-    if (!AuthService.isAuthenticated() || !role?.includes("hod")) {
-      AuthService.logout("Unauthorized access");
-      return;
-    }
-    fetchDashboardData();
-  }, []);
-
-  // Fetch main dashboard data filtered by HOD
-  const fetchDashboardData = async () => {
+  // Fetch HOD-specific givings
+  const fetchGivings = useCallback(async () => {
     setLoading(true);
     try {
-      const [totalRes, individualsRes, churchesRes, groupsRes] = await Promise.all([
-        api.get(`/givings?hodId=${hodId}`),
-        api.get(`/givings/reports?type=member&hodId=${hodId}`),
-        api.get(`/givings/reports?type=church&hodId=${hodId}`),
-        api.get(`/givings/reports?type=group&hodId=${hodId}`),
-      ]);
+      const headers = AuthService.getAuthHeader();
+      let url = `/givings/reports?hodId=${hodId}&partnershipArm=${partnershipArm}`;
+      if (dateFrom) url += `&from=${dateFrom}`;
+      if (dateTo) url += `&to=${dateTo}`;
 
-      // Compute total giving from the first endpoint
-      const total = totalRes.data.data?.reduce((acc, g) => acc + g.amount, 0) || 0;
-      setTotalGiving(total);
-
-      setTopIndividuals(individualsRes.data || []);
-      setTopChurches(churchesRes.data || []);
-      setTopGroups(groupsRes.data || []);
+      const res = await api.get(url, { headers });
+      setGivings(res.data || []);
     } catch (err) {
-      console.error("Error fetching dashboard data:", err);
-      alert("Failed to fetch dashboard data.");
+      console.error("❌ Error fetching givings:", err.response || err);
+      if ([401, 403].includes(err.response?.status)) {
+        AuthService.logout();
+        navigate("/login", { replace: true });
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, [dateFrom, dateTo, partnershipArm, hodId, navigate]);
 
-  const fetchReports = async (type) => {
-    setReportsLoading(true);
-    try {
-      const res = await api.get(`/givings/reports?type=${type}&hodId=${hodId}`);
-      setReportsData(res.data || []);
-    } catch (err) {
-      console.error(`Error fetching ${type} reports:`, err);
-      alert("Failed to fetch reports.");
-    } finally {
-      setReportsLoading(false);
-    }
-  };
+  useEffect(() => {
+    const init = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        AuthService.logout();
+        return navigate("/login", { replace: true });
+      }
+
+      try {
+        const headers = { Authorization: `Bearer ${token}` };
+        const res = await api.get("/auth/verify", { headers });
+        const { id, role } = res.data.user;
+        const roleLower = role.toLowerCase();
+
+        if (!HOD_ROLES.includes(roleLower)) {
+          AuthService.logout();
+          return navigate("/login", { replace: true });
+        }
+
+        setHodId(id);
+        localStorage.setItem("userId", id);
+        localStorage.setItem("role", roleLower);
+
+        const arm = roleLower.split("_")[0];
+        setPartnershipArm(arm);
+
+        fetchGivings();
+      } catch (err) {
+        console.error("❌ Verification failed:", err.response || err);
+        AuthService.logout();
+        navigate("/login", { replace: true });
+      }
+    };
+    init();
+  }, [fetchGivings, navigate]);
 
   const handleLogout = () => {
     if (window.confirm("Are you sure you want to logout?")) {
       setLoggingOut(true);
       setTimeout(() => {
-        AuthService.logout("User logged out");
+        AuthService.logout();
+        navigate("/login", { replace: true });
       }, 500);
     }
   };
 
-  const handleViewChange = async (type) => {
-    setView(type);
-    if (type !== "dashboard") {
-      await fetchReports(type);
-    }
+  const handleExport = () => {
+    if (!givings.length) return alert("No data to export.");
+    const worksheet = XLSX.utils.json_to_sheet(
+      givings.map((g, i) => ({
+        "#": i + 1,
+        Name: g.name,
+        Church: g.church?.name || "-",
+        Group: g.group?.name || "-",
+        [partnershipArm.charAt(0).toUpperCase() + partnershipArm.slice(1)]: g[partnershipArm] || 0,
+        "Grand Total": g.grandTotal || 0,
+      }))
+    );
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Givings");
+    const wbout = XLSX.write(workbook, { type: "array", bookType: "xlsx" });
+    saveAs(
+      new Blob([wbout], { type: "application/octet-stream" }),
+      `${partnershipArm}-givings.xlsx`
+    );
   };
 
   if (loading || loggingOut) {
@@ -107,7 +123,7 @@ export default function HodDashboard() {
     <div className="p-6 bg-gray-100 min-h-screen">
       <header className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-gray-800">
-          Welcome, {hodDisplayName()}
+          Welcome, {partnershipArm.charAt(0).toUpperCase() + partnershipArm.slice(1)} HOD
         </h1>
         <button
           onClick={handleLogout}
@@ -117,103 +133,74 @@ export default function HodDashboard() {
         </button>
       </header>
 
-      <nav className="mb-6 flex gap-4 flex-wrap">
-        {["dashboard", "individual", "church", "group"].map((tab) => (
+      <section className="mb-4 flex gap-2 flex-wrap">
+        <div>
+          <label className="text-sm font-medium mr-1">From:</label>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="border rounded p-1"
+          />
+        </div>
+        <div>
+          <label className="text-sm font-medium mr-1">To:</label>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="border rounded p-1"
+          />
+        </div>
+        <button
+          onClick={fetchGivings}
+          className="bg-indigo-600 text-white px-3 py-1 rounded hover:bg-indigo-700 transition"
+        >
+          Apply Date Filter
+        </button>
+      </section>
+
+      <section className="bg-white p-4 rounded shadow">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-xl font-semibold text-gray-800">Givings Breakdown</h2>
           <button
-            key={tab}
-            onClick={() => handleViewChange(tab)}
-            className={`px-4 py-2 rounded transition shadow-sm font-medium ${
-              view === tab
-                ? "bg-indigo-600 text-white shadow-lg"
-                : "bg-white text-gray-700 hover:bg-gray-50"
-            }`}
+            onClick={handleExport}
+            className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 transition shadow-sm"
           >
-            {tab === "dashboard" ? "Dashboard" : `${tab.charAt(0).toUpperCase() + tab.slice(1)} Reports`}
+            Export Excel
           </button>
-        ))}
-      </nav>
-
-      {view === "dashboard" && (
-        <>
-          <section className="mb-6">
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">
-              Total Giving for Your Arm
-            </h2>
-            <div className="text-3xl font-bold text-indigo-600">
-              ${totalGiving.toLocaleString()}
-            </div>
-          </section>
-
-          <section className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card title="Top Partnering Individuals" data={topIndividuals} />
-            <Card title="Top Partnering Churches" data={topChurches} />
-            <Card title="Top Partnering Groups" data={topGroups} />
-          </section>
-        </>
-      )}
-
-      {view !== "dashboard" && (
-        <section className="bg-white p-4 rounded shadow">
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">
-            {view.charAt(0).toUpperCase() + view.slice(1)} Reports
-          </h2>
-
-          {reportsLoading ? (
-            <div className="space-y-2">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-6 bg-gray-200 rounded animate-pulse"></div>
-              ))}
-            </div>
-          ) : (
-            <table className="w-full table-auto border-collapse border border-gray-300 text-sm">
-              <thead>
-                <tr className="bg-gray-200">
-                  <th className="border px-2 py-1">#</th>
-                  <th className="border px-2 py-1">Name</th>
-                  <th className="border px-2 py-1">Total Giving</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reportsData.length > 0 ? (
-                  reportsData.map((item, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50 transition-colors">
-                      <td className="border px-2 py-1">{idx + 1}</td>
-                      <td className="border px-2 py-1">{item.name}</td>
-                      <td className="border px-2 py-1">${item.total || 0}</td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td className="border px-2 py-1 text-center" colSpan={3}>
-                      No data available
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          )}
-        </section>
-      )}
-    </div>
-  );
-}
-
-// Reusable Card component
-function Card({ title, data }) {
-  return (
-    <div className="bg-white p-4 rounded shadow flex flex-col hover:shadow-lg transition">
-      <h3 className="font-semibold mb-2 text-gray-800">{title}</h3>
-      <ul className="text-sm max-h-60 overflow-y-auto space-y-1">
-        {data.length > 0 ? (
-          data.map((item, idx) => (
-            <li key={idx} className="py-1 px-2 rounded hover:bg-gray-50 transition">
-              {idx + 1}. {item.name} - ${item.total || 0}
-            </li>
-          ))
-        ) : (
-          <li>No data</li>
-        )}
-      </ul>
+        </div>
+        <table className="w-full border-collapse border border-gray-300 text-sm">
+          <thead className="bg-gray-200">
+            <tr>
+              <th className="border px-2 py-1">#</th>
+              <th className="border px-2 py-1">Name</th>
+              <th className="border px-2 py-1">Church</th>
+              <th className="border px-2 py-1">Group</th>
+              <th className="border px-2 py-1">{partnershipArm.charAt(0).toUpperCase() + partnershipArm.slice(1)}</th>
+              <th className="border px-2 py-1">Grand Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {givings.length ? givings.map((g, i) => (
+              <tr key={i} className="hover:bg-gray-50 transition">
+                <td className="border px-2 py-1">{i + 1}</td>
+                <td className="border px-2 py-1">{g.name}</td>
+                <td className="border px-2 py-1">{g.church?.name || "-"}</td>
+                <td className="border px-2 py-1">{g.group?.name || "-"}</td>
+                <td className="border px-2 py-1">₦{(g[partnershipArm] || 0).toLocaleString()}</td>
+                <td className="border px-2 py-1">₦{(g.grandTotal || 0).toLocaleString()}</td>
+              </tr>
+            )) : (
+              <tr>
+                <td colSpan={6} className="text-center py-4 text-gray-500">
+                  No data available
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

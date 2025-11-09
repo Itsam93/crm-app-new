@@ -1,187 +1,119 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { AuthService } from "../services/authService";
+import { Button } from "@/components/ui/Button";
 
 export default function Login() {
+  const navigate = useNavigate();
+
+  const [role, setRole] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [role, setRole] = useState("");
-  const navigate = useNavigate();
-  const location = useLocation();
+  const [error, setError] = useState("");
 
   const roleRoutes = {
-  admin: "/admin/dashboard",
-  healing_hod: "/hod/dashboard",
-  rhapsody_hod: "/hod/dashboard",
-  ministry_hod: "/hod/dashboard",
-  viewer: "/hod/dashboard",
-};
-  // HOD backend roles
-  const hodRoles = ["healing_hod", "rhapsody_hod", "ministry_hod"];
+    admin: "/admin/dashboard",
+    viewer: "/viewer/dashboard",
+    healing_hod: "/hod/dashboard",
+    rhapsody_hod: "/hod/dashboard",
+    ministry_hod: "/hod/dashboard",
+  };
+
+  const availableRoles = [
+    { key: "admin", label: "Admin" },
+    { key: "viewer", label: "Viewer" },
+    { key: "healing_hod", label: "Healing HOD" },
+    { key: "rhapsody_hod", label: "Rhapsody HOD" },
+    { key: "ministry_hod", label: "Ministry HOD" },
+  ];
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const selectedRole = params.get("role")?.toLowerCase() || "";
-    setRole(selectedRole);
-    console.log("URL role param:", selectedRole);
-
-    const currentRole = AuthService.getRole();
-    console.log("Current role from localStorage:", currentRole);
-    if (currentRole && currentRole !== selectedRole) {
-      AuthService.logout();
-    }
-  }, [location.search]);
-
-  // Redirect if already authenticated
-  useEffect(() => {
-    const currentRole = AuthService.getRole();
-    if (AuthService.isAuthenticated() && currentRole && roleRoutes[currentRole]) {
-      navigate(roleRoutes[currentRole], { replace: true });
+    if (AuthService.isAuthenticated()) {
+      const currentRole = AuthService.getRole();
+      navigate(roleRoutes[currentRole] || "/", { replace: true });
     }
   }, [navigate]);
 
   const handleLogin = async (e) => {
-  e.preventDefault();
-  setError("");
-  setLoading(true);
+    e.preventDefault();
+    setError("");
 
-  const rolesToTry = role === "hod" ? hodRoles : [role];
-  let loggedRole = null;
+    if (!role) return setError("Please select a role");
+    if (!password) return setError("Please enter password");
 
-  for (const backendRole of rolesToTry) {
+    setLoading(true);
     try {
-      const res = await AuthService.login(backendRole, password);
-      loggedRole = res.role;
-      break;
+      const res = await AuthService.login(role, password);
+      navigate(roleRoutes[res.role.toLowerCase()] || "/", { replace: true });
     } catch (err) {
-      console.warn(`Login failed for role ${backendRole}:`, err.response?.data?.message || err.message);
-    }
-  }
-
-  if (loggedRole) {
-    // Save role
-    AuthService.setRole(loggedRole);
-
-    // Redirect to target page (previously intended or dashboard)
-    const from = location.state?.from?.pathname || roleRoutes[loggedRole] || "/";
-    navigate(from, { replace: true });
-  } else {
-    setError("Invalid role or password");
-    setLoading(false);
-  }
-};
-
-
-  const getTitle = () => {
-    switch (role) {
-      case "admin":
-        return "Admin Login";
-      case "viewer":
-        return "Viewer Login";
-      case "hod":
-      case "healing_hod":
-      case "rhapsody_hod":
-      case "ministry_hod":
-        return "Head of Department Login";
-      default:
-        return "Login";
-    }
-  };
-
-  const getColor = () => {
-    switch (role) {
-      case "admin":
-        return "bg-blue-600 hover:bg-blue-700";
-      case "viewer":
-        return "bg-green-600 hover:bg-green-700";
-      case "hod":
-      case "healing_hod":
-      case "rhapsody_hod":
-      case "ministry_hod":
-        return "bg-purple-600 hover:bg-purple-700";
-      default:
-        return "bg-gray-600 hover:bg-gray-700";
+      setError(err.response?.data?.message || "Login failed. Check credentials.");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="relative flex h-screen items-center justify-center bg-gray-100 overflow-hidden">
-      <Link
-        to="/"
-        className="absolute top-6 left-6 text-blue-600 font-semibold hover:underline flex items-center gap-1"
-      >
-        ← Back to Home
-      </Link>
-
-      {loading && (
-        <div className="absolute inset-0 bg-white/40 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="flex flex-col items-center">
-            <svg
-              className="animate-spin h-10 w-10 text-blue-600 mb-3"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v8H4z"
-              ></path>
-            </svg>
-            <p className="text-blue-700 font-semibold animate-pulse">
-              Logging in, please wait...
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div
-        className={`bg-white p-8 rounded-2xl shadow-md w-96 transition-all duration-300 ${
-          loading ? "blur-sm" : ""
-        }`}
-      >
-        <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">
-          {getTitle()}
-        </h2>
-
-        <form onSubmit={handleLogin}>
-          <div className="mb-4 relative">
-            <input
-              type={showPassword ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              className="border p-2 rounded w-full focus:outline-none focus:ring-2 focus:ring-indigo-400"
-              required
-            />
-            <button
-              type="button"
-              className="absolute right-3 top-2 text-gray-500"
-              onClick={() => setShowPassword((prev) => !prev)}
-            >
-              {showPassword ? "🙈" : "👁️"}
-            </button>
-          </div>
-
-          {error && <p className="text-red-500 mb-3 text-sm">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className={`${getColor()} text-white w-full py-2 rounded font-semibold transition-transform transform hover:scale-105`}
+    <div className="flex items-center justify-center min-h-screen bg-gradient-to-r from-blue-100 via-white to-blue-100 p-4">
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-xl p-8 transition-transform transform hover:-translate-y-1 hover:shadow-2xl">
+        <div className="flex items-center justify-between mb-6">
+          <Link
+            to="/"
+            className="text-blue-600 font-medium hover:text-blue-800 transition-colors"
           >
-            {loading ? "Logging in..." : "Login"}
-          </button>
+            ← Back
+          </Link>
+          <h2 className="text-xl font-bold text-gray-800">Sign in</h2>
+          <div style={{ width: 40 }} />
+        </div>
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">Role</label>
+            <select
+              value={role}
+              onChange={(e) => { setRole(e.target.value); setError(""); }}
+              className="w-full border border-gray-300 rounded-lg p-2 mb-1 focus:ring-2 focus:ring-blue-400 focus:border-blue-500 transition"
+              required
+            >
+              <option value="">Select role</option>
+              {availableRoles.map((r) => (
+                <option key={r.key} value={r.key}>{r.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1 text-gray-700">Password</label>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 pr-10 focus:ring-2 focus:ring-blue-400 focus:border-blue-500 transition"
+                placeholder="Enter password"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 transition"
+                aria-label="Toggle password visibility"
+              >
+                {showPassword ? "🙈" : "👁️"}
+              </button>
+            </div>
+          </div>
+
+          {error && <p className="text-red-500 text-sm">{error}</p>}
+
+          <Button
+            type="submit"
+            className="w-full py-2 mt-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow transition-all disabled:opacity-50"
+            disabled={loading}
+          >
+            {loading ? "Signing in..." : "Sign in"}
+          </Button>
         </form>
       </div>
     </div>
